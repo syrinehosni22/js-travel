@@ -5,7 +5,7 @@ import { api } from '../api.js';
 import { useApp } from '../context.jsx';
 import { path, placeName } from '../i18n.js';
 import { Seo, ErrorBox, PriceLines } from '../components/ui.jsx';
-import { countryList } from '../lib/countries.js';
+import { countryList, dialCode, withDialCode } from '../lib/countries.js';
 import { CartLine, PromoBox } from './Cart.jsx';
 
 /** Recalcule le prix d'une excursion du panier avec le guide et la ville de l'hôtel (prix confirmé par l'API). */
@@ -46,6 +46,8 @@ export default function Checkout() {
   if (cart.length === 0) return <Navigate to={path(lang, 'cart')} replace />;
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  // Le pays choisi met à jour l'indicatif du téléphone (+216, +33…)
+  const chooseCountry = (e) => setF({ ...f, nationality: e.target.value, phone: withDialCode(f.phone, e.target.value, f.nationality) });
   const hasExcursion = cart.some((i) => i.type === 'excursion');
   const lineTotal = (i) => (i.type === 'excursion' && quotes[i.id]?.price?.totalEur != null ? quotes[i.id].price.totalEur : i.estimateEur || 0);
   const total = cart.reduce((s, i) => s + lineTotal(i), 0);
@@ -82,14 +84,14 @@ export default function Checkout() {
           <p className="muted full form-legend">{t('common.requiredLegend')}</p>
           <label className="field full">{t('checkout.name')} *<input required autoComplete="name" value={f.name} onChange={set('name')} /></label>
           <label className="field">{t('checkout.email')} *<input required type="email" autoComplete="email" value={f.email} onChange={set('email')} /></label>
-          <label className="field">{t('checkout.phone')} *<input required type="tel" autoComplete="tel" placeholder="+44 …" value={f.phone} onChange={set('phone')} /></label>
           <label className="field">{t('checkout.nationality')} *
-            <select required value={f.nationality} onChange={set('nationality')} autoComplete="country">
+            <select required value={f.nationality} onChange={chooseCountry} autoComplete="country">
               <option value="">{t('checkout.nationalityPh')}</option>
               <optgroup label="—">{countries.top.map((c) => <option key={`t${c.code}`} value={c.code}>{c.name}</option>)}</optgroup>
               <optgroup label="A–Z">{countries.all.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</optgroup>
             </select>
           </label>
+          <label className="field">{t('checkout.phone')} *<input required type="tel" autoComplete="tel" inputMode="tel" placeholder={dialCode(f.nationality) ? `${dialCode(f.nationality)} …` : '+216 …'} value={f.phone} onChange={set('phone')} /></label>
           {hasExcursion && (
             <label className="field">{t('checkout.city')} *
               <input required list="checkout-cities" value={f.city} onChange={set('city')} placeholder={t('checkout.cityPh')} autoComplete="address-level2" />
