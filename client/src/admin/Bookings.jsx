@@ -125,6 +125,13 @@ function BookingDrawer({ id, onClose, onSaved }) {
   const { data: fleet, reload: reloadFleet } = useLoad(() => (canEdit ? adminApi.get('/fleet') : Promise.resolve([])), [canEdit]);
   // Ajout rapide d'un chauffeur ou d'un véhicule depuis la réservation : { item, kind: 'driver' | 'vehicle' }
   const [quick, setQuick] = useState(null);
+  // Envoi de la confirmation au client : résultat réel de l'e-mail et du WhatsApp
+  const [sent, setSent] = useState(null);
+  async function sendConfirmation() {
+    setSent({ busy: true });
+    try { setSent(await adminApi.post(`/bookings/${id}/resend`)); reload(); }
+    catch (x) { setSent({ error: x.message || 'Erreur du serveur' }); }
+  }
   async function quickCreate(values) {
     const isDriver = quick.kind === 'driver';
     const created = await adminApi.post(isDriver ? '/drivers' : '/fleet', values);
@@ -242,9 +249,20 @@ function BookingDrawer({ id, onClose, onSaved }) {
             </div>
           )}
           <div className="row">
-            <button className="btn btn--outline btn-sm" title="E-mail + WhatsApp au client, avec le bon PDF et le chauffeur s’il est choisi" onClick={() => adminApi.post(`/bookings/${id}/resend`).then((r) => say(r.mail?.ok === false ? `Confirmation non envoyée : ${r.mail.error}` : `Confirmation envoyée au client${r.drivers ? ' (avec le chauffeur)' : ''}`))}>Envoyer la confirmation au client</button>
+            <button className="btn btn--outline btn-sm" disabled={sent?.busy} title="E-mail + WhatsApp au client, avec le bon PDF et le chauffeur s’il est choisi" onClick={sendConfirmation}>{sent?.busy ? 'Envoi…' : 'Envoyer la confirmation au client'}</button>
             <a className="btn btn--outline btn-sm" href={`${API_URL}/api/bookings/${b.ref}/voucher.pdf?token=${b.token}`} target="_blank" rel="noreferrer">Voir le PDF</a>
           </div>
+          {sent && !sent.busy && (
+            <div className="panel stack" style={{ gap: 6 }} role="status">
+              {sent.error ? <p className="alert alert--warn" style={{ margin: 0 }}>Échec de l’envoi : {sent.error}</p> : <>
+                <span>{sent.mail?.ok ? '✓' : '✗'} <b>E-mail</b> à {sent.email || '—'} : {sent.mail?.ok ? 'envoyé' : `non envoyé — ${sent.mail?.error || 'erreur inconnue'}`}</span>
+                <span>{sent.whatsapp?.ok ? '✓' : '✗'} <b>WhatsApp</b> au {sent.phone || '—'} : {sent.whatsapp?.ok ? 'envoyé' : `non envoyé — ${sent.whatsapp?.error || 'erreur inconnue'}`}</span>
+                {sent.drivers > 0 && <span className="muted">Le chauffeur et le véhicule figurent dans la confirmation.</span>}
+                {sent.mail?.ok && <small className="muted">« Envoyé » = accepté par votre serveur d’e-mails. Si le client ne reçoit rien, regardez ses spams et les messages d’échec dans la boîte booking@ (filtre anti-spam d’InterServer).</small>}
+                {!sent.whatsapp?.ok && b.customer?.phone && <a className="btn btn--whatsapp btn-sm" style={{ alignSelf: 'flex-start' }} href={`https://wa.me/${b.customer.phone.replace(/\D/g, '')}?text=${encodeURIComponent(waText || `Réservation ${b.ref} confirmée`)}`} target="_blank" rel="noreferrer">Envoyer la confirmation vous-même sur WhatsApp</a>}
+              </>}
+            </div>
+          )}
         </>}
         {canEdit && (
           <div className="panel danger-zone row" style={{ justifyContent: 'space-between' }}>
