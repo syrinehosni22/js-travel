@@ -67,7 +67,7 @@ const ExcursionSchema = new mongoose.Schema({
     capacityPerDay: { type: Number, default: 3 },     // nombre de groupes par jour
     closedWeekdays: [Number],                        // 0 = dimanche
     blockedDates: [String],                          // YYYY-MM-DD
-    minNoticeHours: { type: Number, default: 24 },
+    minNoticeHours: { type: Number, default: 6 },    // heures avant le départ (heure de Tunisie)
   },
   cancellationFreeHours: { type: Number, default: 24 },
   seo: { type: SeoByLang(), default: () => ({}) },

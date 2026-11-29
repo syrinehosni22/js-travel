@@ -430,6 +430,13 @@ async function saveExcursion(req, e, data) {
 
 r.post('/excursions', allow('editor', 'manager'), async (req, res) => res.status(201).json(await saveExcursion(req, new Excursion(), req.body)));
 
+/* Délai minimum de réservation appliqué à toutes les excursions (ex. 6 h = réservable la veille, jusque dans la nuit) */
+r.put('/excursions/notice', allow('manager'), async (req, res) => {
+  const { hours } = z.object({ hours: z.coerce.number().min(0).max(240) }).parse(req.body);
+  const r2 = await Excursion.updateMany({}, { $set: { 'availability.minNoticeHours': hours } });
+  await audit(req, 'update', 'excursions_notice', null, null, { hours });
+  res.json({ ok: true, hours, updated: r2.modifiedCount });
+});
 /** Ordre d'affichage sur le site : liste complète des identifiants, dans l'ordre voulu */
 r.put('/excursions/order', allow('editor', 'manager'), async (req, res) => {
   const { ids } = z.object({ ids: z.array(z.string().regex(/^[a-f\d]{24}$/i)).max(500) }).parse(req.body);
