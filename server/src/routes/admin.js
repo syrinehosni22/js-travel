@@ -220,7 +220,9 @@ r.post('/bookings/:id/resend', allow('manager'), async (req, res) => {
   const b = await Booking.findById(req.params.id);
   if (!b) throw new HttpError(404, 'NOT_FOUND');
   const r = await notifyStatus(b, 'confirmed');
-  res.json({ ok: true, ...r });
+  b.history.push({ by: req.user.name || req.user.email, action: 'confirmation envoyée', note: [`e-mail ${r?.mail?.ok ? 'envoyé' : `non envoyé (${r?.mail?.error || '?'})`}`, `WhatsApp ${r?.whatsapp?.ok ? 'envoyé' : `non envoyé (${r?.whatsapp?.error || '?'})`}`].join(' · ') });
+  await b.save();
+  res.json({ ok: true, email: b.customer.email, phone: b.customer.phone, ...r });
 });
 
 /** Réservation saisie par l'équipe (téléphone, WhatsApp) */
