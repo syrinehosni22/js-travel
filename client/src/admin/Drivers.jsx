@@ -3,11 +3,12 @@ import { adminApi } from '../api.js';
 import { useLoad, Top, Err, useToast, useConfirm } from './shared.jsx';
 import { telHref } from '../lib/contact.js';
 import CountryPhone from '../components/CountryPhone.jsx';
+import { countryName, countryFromPhone } from '../lib/countries.js';
 
-const EMPTY = { name: '', phone: '', languages: '', notes: '', email: '', password: '', active: true };
-const toForm = (d) => ({ ...EMPTY, ...d, languages: (d.languages || []).join(', '), password: '' });
+const EMPTY = { name: '', phone: '', country: 'TN', languages: '', notes: '', email: '', password: '', active: true };
+const toForm = (d) => ({ ...EMPTY, ...d, country: d.country || countryFromPhone(d.phone) || 'TN', languages: (d.languages || []).join(', '), password: '' });
 const toBody = (f) => ({
-  name: f.name.trim(), phone: f.phone.trim(), notes: f.notes, active: f.active,
+  name: f.name.trim(), phone: f.phone.trim(), country: f.country || undefined, notes: f.notes, active: f.active,
   languages: f.languages.split(',').map((x) => x.trim()).filter(Boolean),
   ...(f.email ? { email: f.email.trim() } : {}), ...(f.password ? { password: f.password } : {}),
 });
@@ -66,7 +67,7 @@ function Drivers() {
           <Err error={err} />
           <div className="grid-2">
             <label className="lbl">Nom *<input className="inp" required minLength={2} value={form.name} onChange={(e) => set('name', e.target.value)} /></label>
-            <CountryPhone key={form._id || 'new'} required countryRequired={false} defaultCountry="TN" phoneLabel="Téléphone WhatsApp" phone={form.phone} onPhone={(v) => set('phone', v)} />
+            <CountryPhone key={form._id || 'new'} required phoneLabel="Téléphone WhatsApp" country={form.country || ''} onCountry={(v) => set('country', v)} phone={form.phone} onPhone={(v) => set('phone', v)} />
             <label className="lbl">Langues parlées <small style={{ fontWeight: 400 }}>(séparées par des virgules)</small><input className="inp" placeholder="Français, Anglais" value={form.languages} onChange={(e) => set('languages', e.target.value)} /></label>
           </div>
           <label className="lbl">Remarques internes<textarea className="inp" rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} /></label>
@@ -89,6 +90,7 @@ function Drivers() {
           <article key={d._id} className="route-card" style={{ opacity: d.active ? 1 : 0.6 }}>
             <header><strong>{d.name}{!d.active && ' (inactif)'}</strong></header>
             {telHref(d.phone) && <a href={telHref(d.phone)}>{d.phone}</a>}
+            {d.country && <span className="muted">{countryName(d.country)}</span>}
             {d.languages?.length > 0 && <span className="muted">Langues : {d.languages.join(', ')}</span>}
             {d.canLogin && <span className="muted">Accès planning : {d.email}</span>}
             <div className="row">

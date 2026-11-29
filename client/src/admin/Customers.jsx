@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import CountryPhone from '../components/CountryPhone.jsx';
+import { countryName, countryFromPhone } from '../lib/countries.js';
 import { adminApi, adminDownload } from '../api.js';
 import { useLoad, Top, eur, Err, useConfirm, useToast } from './shared.jsx';
 
@@ -13,7 +14,7 @@ export default function Customers() {
   const [toast, say] = useToast();
   async function saveEdit(e) {
     e.preventDefault(); setErr(null);
-    try { await adminApi.patch(`/customers/${encodeURIComponent(edit.email)}`, { name: edit.name, phone: edit.phone || '' }); setEdit(null); reload(); say('Client modifié'); } catch (x) { setErr(x); }
+    try { await adminApi.patch(`/customers/${encodeURIComponent(edit.email)}`, { name: edit.name, phone: edit.phone || '', ...(edit.country && { country: edit.country }) }); setEdit(null); reload(); say('Client modifié'); } catch (x) { setErr(x); }
   }
   async function gdpr(c) {
     const ok = await confirm({ title: `Supprimer les données de ${c.name} ?`, message: `Nom, e-mail, téléphone et hôtel de ${c.email} seront effacés de toutes ses réservations (droit à l’effacement RGPD). Les montants restent dans les rapports.`, confirmLabel: 'Supprimer les données' });
@@ -30,7 +31,7 @@ export default function Customers() {
           <h3>Modifier le client · <small className="muted">{edit.email}</small></h3>
           <div className="grid-2">
             <label className="lbl">Nom<input className="inp" required value={edit.name || ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
-            <CountryPhone key={edit.email} phone={edit.phone || ''} onPhone={(v) => setEdit((x) => ({ ...x, phone: v }))} />
+            <CountryPhone key={edit.email} country={edit.country || ''} onCountry={(v) => setEdit((x) => ({ ...x, country: v }))} phone={edit.phone || ''} onPhone={(v) => setEdit((x) => ({ ...x, phone: v }))} />
           </div>
           <small className="muted">Les corrections s’appliquent aussi à ses réservations.</small>
           <div className="row"><button className="btn btn--green">Enregistrer</button><button type="button" className="btn btn--outline" onClick={() => setEdit(null)}>Annuler</button></div>
@@ -42,10 +43,10 @@ export default function Customers() {
           <tbody>{(data || []).map((c) => (
             <tr key={c.email}>
               <td>{c.name}<br /><small className="muted">{c.email}</small></td>
-              <td>{c.phone}</td><td>{c.bookings}</td><td>{eur(c.total)}</td><td>{c.last}</td>
+              <td>{c.phone}{c.country && <><br /><small className="muted">{countryName(c.country)}</small></>}</td><td>{c.bookings}</td><td>{eur(c.total)}</td><td>{c.last}</td>
               <td>{c.noShowCount}{c.blocked && <span className="st st-cancelled" style={{ marginLeft: 6 }}>bloqué</span>}</td>
               <td><div className="actions">
-                <button className="btn btn--outline btn-sm" onClick={() => { setEdit({ email: c.email, name: c.name, phone: c.phone }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Modifier</button>
+                <button className="btn btn--outline btn-sm" onClick={() => { setEdit({ email: c.email, name: c.name, phone: c.phone, country: c.country || countryFromPhone(c.phone) || '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Modifier</button>
                 <button className="btn btn--outline btn-sm" onClick={() => adminApi.patch(`/customers/${encodeURIComponent(c.email)}`, { blocked: !c.blocked }).then(reload)}>{c.blocked ? 'Débloquer' : 'Bloquer'}</button>
                 <button className="btn btn--danger-outline btn-sm" onClick={() => gdpr(c)}>Supprimer</button>
               </div></td>

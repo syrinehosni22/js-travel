@@ -25,13 +25,13 @@ function useDeleteBooking() {
 /** Mini-formulaire : nouveau chauffeur ou nouveau véhicule, créé puis affecté à la prestation */
 function QuickAdd({ kind, onCancel, onCreate }) {
   const isDriver = kind === 'driver';
-  const [f, setF] = useState(isDriver ? { name: '', phone: '' } : { label: '', plate: '', capacity: '' });
+  const [f, setF] = useState(isDriver ? { name: '', phone: '', country: 'TN' } : { label: '', plate: '', capacity: '' });
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   async function submit(e) {
     e.preventDefault(); e.stopPropagation(); setErr(null); setBusy(true);
-    const values = isDriver ? { name: f.name.trim(), phone: f.phone.trim() } : { label: f.label.trim(), plate: f.plate.trim(), ...(f.capacity && { capacity: +f.capacity }) };
+    const values = isDriver ? { name: f.name.trim(), phone: f.phone.trim(), country: f.country || undefined } : { label: f.label.trim(), plate: f.plate.trim(), ...(f.capacity && { capacity: +f.capacity }) };
     try { await onCreate(values); } catch (x) { setErr(x); setBusy(false); }
   }
   return (
@@ -41,7 +41,7 @@ function QuickAdd({ kind, onCancel, onCreate }) {
       {isDriver ? (
         <div className="grid-2 grid-2--tight">
           <label className="lbl">Nom *<input className="inp" required minLength={2} autoFocus value={f.name} onChange={set('name')} /></label>
-          <CountryPhone required countryRequired={false} defaultCountry="TN" phoneLabel="Téléphone WhatsApp" phone={f.phone} onPhone={(v) => setF((x) => ({ ...x, phone: v }))} />
+          <CountryPhone required phoneLabel="Téléphone WhatsApp" country={f.country} onCountry={(v) => setF((x) => ({ ...x, country: v }))} phone={f.phone} onPhone={(v) => setF((x) => ({ ...x, phone: v }))} />
         </div>
       ) : (
         <div className="grid-3">
@@ -170,7 +170,7 @@ function BookingDrawer({ id, onClose, onSaved }) {
             <div className="grid-2">
               <label className="lbl">Nom<input className="inp" required value={cust.name || ''} onChange={(e) => setCust({ ...cust, name: e.target.value })} /></label>
               <label className="lbl">E-mail<input className="inp" type="email" required value={cust.email || ''} onChange={(e) => setCust({ ...cust, email: e.target.value })} /></label>
-              <CountryPhone required countryRequired={false} countryLabel="Pays (nationalité)" country={cust.nationality || ''} onCountry={(v) => setCust((c) => ({ ...c, nationality: v }))} phone={cust.phone || ''} onPhone={(v) => setCust((c) => ({ ...c, phone: v }))} />
+              <CountryPhone required countryLabel="Pays (nationalité)" country={cust.nationality || ''} onCountry={(v) => setCust((c) => ({ ...c, nationality: v }))} phone={cust.phone || ''} onPhone={(v) => setCust((c) => ({ ...c, phone: v }))} />
               <label className="lbl">Ville de l’hôtel<input className="inp" value={cust.city || ''} onChange={(e) => setCust({ ...cust, city: e.target.value })} /></label>
               <label className="lbl">Hôtel<input className="inp" value={cust.hotel || ''} onChange={(e) => setCust({ ...cust, hotel: e.target.value })} /></label>
               <label className="lbl">Chambre<input className="inp" value={cust.room || ''} onChange={(e) => setCust({ ...cust, room: e.target.value })} /></label>

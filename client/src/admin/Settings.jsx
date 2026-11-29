@@ -3,6 +3,7 @@ import { adminApi, adminUpload, assetUrl } from '../api.js';
 import { useAdmin } from './AdminApp.jsx';
 import CityTransfersTable from './CityTransfersTable.jsx';
 import CountryPhone from '../components/CountryPhone.jsx';
+import { countryFromPhone } from '../lib/countries.js';
 import { useLoad, Top, Err, useToast, setPath, getPath, LANGS, RemoveButton, TRANSLATION_WARNING } from './shared.jsx';
 import { SOCIAL_NAMES } from '../social.js';
 
@@ -94,7 +95,8 @@ export default function SettingsAdmin() {
         <section className="panel stack">
           <h2 style={{ fontSize: 18 }}>Coordonnées et avis</h2>
           <div className="grid-3">
-            <CountryPhone defaultCountry="TN" phone={s.contact?.phone || ''} onPhone={(v) => set('contact.phone', v)} /><CountryPhone defaultCountry="TN" phoneLabel="WhatsApp" phone={s.contact?.whatsapp || ''} onPhone={(v) => set('contact.whatsapp', v)} />{inp('contact.viber', 'Viber')}
+            <CountryPhone countryLabel="Pays du téléphone" country={s.contact?.country || countryFromPhone(s.contact?.phone) || ''} onCountry={(v) => setS((x) => setPath(x, 'contact.country', v))} phone={s.contact?.phone || ''} onPhone={(v) => setS((x) => setPath(x, 'contact.phone', v))} />
+            <CountryPhone countryLabel="Pays du WhatsApp" phoneLabel="WhatsApp" country={s.contact?.whatsappCountry || countryFromPhone(s.contact?.whatsapp) || ''} onCountry={(v) => setS((x) => setPath(x, 'contact.whatsappCountry', v))} phone={s.contact?.whatsapp || ''} onPhone={(v) => setS((x) => setPath(x, 'contact.whatsapp', v))} />{inp('contact.viber', 'Viber')}
             {inp('contact.email', 'E-mail')}{inp('contact.address', 'Adresse')}{inp('contact.mapEmbed', 'Google Maps (URL d’intégration)')}
             {inp('social.tripadvisor', 'Tripadvisor (avis)')}{inp('social.googleReviews', 'Lien « Laisser un avis » Google')}
             {inp('reviews.rating', 'Note globale affichée', 'number')}{inp('reviews.count', 'Nombre d’avis', 'number')}

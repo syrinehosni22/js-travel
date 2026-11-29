@@ -49,7 +49,8 @@ function Crud({ title, endpoint, fields, empty, columns, canCreate = true, noun 
               const on = (val) => setEdit(setPath(edit, f.key, val));
               if (f.type === 'checkbox') return <label key={f.key} className="check"><input type="checkbox" checked={!!v} onChange={(e) => on(e.target.checked)} />{f.label}</label>;
               if (f.type === 'select') return <label key={f.key} className="lbl">{f.label}<select className="inp" value={v ?? ''} onChange={(e) => on(e.target.value)}>{f.options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>;
-              if (f.type === 'phone') return <CountryPhone key={`${f.key}-${edit._id || 'new'}`} defaultCountry="TN" phoneLabel={f.label} required={f.required} phone={v ?? ''} onPhone={on} />;
+              // Téléphone : pays enregistré dans f.countryKey (ex. country, contact.country)
+              if (f.type === 'phone') return <CountryPhone key={`${f.key}-${edit._id || 'new'}`} phoneLabel={f.label} required={f.required} countryRequired={!!getPath(edit, f.key)} country={getPath(edit, f.countryKey) ?? ''} onCountry={(c) => setEdit((x) => setPath(x, f.countryKey, c))} phone={v ?? ''} onPhone={(val) => setEdit((x) => setPath(x, f.key, val))} />;
               if (f.type === 'textarea') return <label key={f.key} className="lbl" style={{ gridColumn: '1 / -1' }}>{f.label}<textarea className="inp" rows={6} value={v ?? ''} onChange={(e) => on(e.target.value)} /></label>;
               return <label key={f.key} className="lbl">{f.label}<input className="inp" type={f.type || 'text'} required={f.required} value={f.type === 'date' && v ? String(v).slice(0, 10) : v ?? ''} onChange={(e) => on(f.type === 'number' ? +e.target.value : e.target.value)} /></label>;
             })}
@@ -91,7 +92,7 @@ export const Partners = () => (
     <Crud title="Partenaires (hôtels, agences)" endpoint="/partners" noun="le partenaire" empty={{ name: '', type: 'hotel', discountPercent: 0, commissionPercent: 10, trackingCode: '' }}
       fields={[{ key: 'name', label: 'Nom', required: true }, { key: 'type', label: 'Type', type: 'select', options: [['hotel', 'Hôtel'], ['agency', 'Agence']] },
         { key: 'discountPercent', label: 'Tarif partenaire (remise %)', type: 'number' }, { key: 'commissionPercent', label: 'Commission %', type: 'number' },
-        { key: 'trackingCode', label: 'Code de suivi (lien ?partner=CODE)' }, { key: 'contact.email', label: 'E-mail' }, { key: 'contact.phone', label: 'Téléphone', type: 'phone' }]} />
+        { key: 'trackingCode', label: 'Code de suivi (lien ?partner=CODE)' }, { key: 'contact.email', label: 'E-mail' }, { key: 'contact.phone', label: 'Téléphone', type: 'phone', countryKey: 'contact.country' }]} />
     <p className="muted" style={{ marginTop: 12 }}>Lien de suivi à donner au partenaire : <code>{location.origin}/fr?partner=CODE</code></p>
   </>
 );
@@ -100,7 +101,7 @@ export const Users = () => (
   <Crud title="Équipe et rôles" endpoint="/users" noun="le compte" empty={{ name: '', email: '', role: 'manager', password: '' }}
     fields={[{ key: 'name', label: 'Nom', required: true }, { key: 'email', label: 'E-mail', type: 'email', required: true },
       { key: 'role', label: 'Rôle', type: 'select', options: [['admin', 'Administrateur'], ['manager', 'Gestionnaire de réservations'], ['editor', 'Rédacteur'], ['driver', 'Chauffeur'], ['partner', 'Partenaire']] },
-      { key: 'phone', label: 'Téléphone (WhatsApp)', type: 'phone' }, { key: 'password', label: 'Mot de passe (10 caractères min. — vide = inchangé)', type: 'password' },
+      { key: 'phone', label: 'Téléphone (WhatsApp)', type: 'phone', countryKey: 'country' }, { key: 'password', label: 'Mot de passe (10 caractères min. — vide = inchangé)', type: 'password' },
       { key: 'vehicle.label', label: 'Véhicule (chauffeur)' }, { key: 'vehicle.capacity', label: 'Places', type: 'number' }, { key: 'active', label: 'Actif', type: 'checkbox' }]}
     columns={[{ key: 'name', label: 'Nom' }, { key: 'email', label: 'E-mail' }, { key: 'role', label: 'Rôle' }, { key: 'twoFactorEnabled', label: '2FA', type: 'checkbox' }, { key: 'active', label: 'Actif', type: 'checkbox' }]} />
 );

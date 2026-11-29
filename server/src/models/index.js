@@ -14,6 +14,7 @@ export const User = mongoose.model('User', new mongoose.Schema({
   passwordHash: { type: String, required: true },
   role: { type: String, enum: ROLES, default: 'manager' },
   phone: String,
+  country: String,   // pays du numéro (code ISO, ex. TN)
   partner: { type: mongoose.Schema.Types.ObjectId, ref: 'Partner' },
   twoFactorSecret: String,
   twoFactorEnabled: { type: Boolean, default: false },
@@ -28,7 +29,7 @@ export const User = mongoose.model('User', new mongoose.Schema({
 /** Compte client facultatif (§5.3) */
 export const Customer = mongoose.model('Customer', new mongoose.Schema({
   email: { type: String, unique: true, lowercase: true },
-  name: String, phone: String, passwordHash: String, lang: String,
+  name: String, phone: String, country: String, passwordHash: String, lang: String,
   noShowCount: { type: Number, default: 0 },
   blocked: { type: Boolean, default: false },
 }, { timestamps: true }));
@@ -47,7 +48,7 @@ export const Partner = mongoose.model('Partner', new mongoose.Schema({
   discountPercent: { type: Number, default: 0 },
   commissionPercent: { type: Number, default: 10 },
   trackingCode: { type: String, unique: true, sparse: true },
-  contact: { email: String, phone: String },
+  contact: { email: String, phone: String, country: String },
 }, { timestamps: true }));
 
 /** Paramètres globaux (document unique) */
@@ -59,7 +60,7 @@ export const Settings = mongoose.model('Settings', new mongoose.Schema({
   },
   earlyBooking: { daysBefore: Number, percent: Number },
   fx: { mode: { type: String, default: 'auto' }, USD: Number, GBP: Number, CAD: Number, TND: Number, updatedAt: Date },
-  contact: { phone: String, whatsapp: String, viber: String, email: String, address: String, mapEmbed: String },
+  contact: { phone: String, country: String, whatsapp: String, whatsappCountry: String, viber: String, email: String, address: String, mapEmbed: String },
   social: { tripadvisor: String, facebook: String, instagram: String, tiktok: String, googleReviews: String,
     // Liens affichés dans « Suivez-nous » (pied de page), dans l'ordre choisi
     links: [{ _id: false, network: String, name: String, url: String }],
@@ -124,7 +125,7 @@ export const Post = mongoose.model('Post', new mongoose.Schema({
 }, { timestamps: true }));
 
 export const Message = mongoose.model('Message', new mongoose.Schema({
-  name: String, email: String, phone: String, subject: String, message: String, lang: String,
+  name: String, email: String, phone: String, country: String, subject: String, message: String, lang: String,
   consent: Boolean, handled: { type: Boolean, default: false },
 }, { timestamps: true }));
 
