@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { adminApi } from '../api.js';
 import { useLoad, Top, Err, useToast, useConfirm } from './shared.jsx';
 import { telHref } from '../lib/contact.js';
+import CountryPhone from '../components/CountryPhone.jsx';
 
 const EMPTY = { name: '', phone: '', languages: '', notes: '', email: '', password: '', active: true };
 const toForm = (d) => ({ ...EMPTY, ...d, languages: (d.languages || []).join(', '), password: '' });
@@ -65,7 +66,7 @@ function Drivers() {
           <Err error={err} />
           <div className="grid-2">
             <label className="lbl">Nom *<input className="inp" required minLength={2} value={form.name} onChange={(e) => set('name', e.target.value)} /></label>
-            <label className="lbl">Téléphone WhatsApp * <small style={{ fontWeight: 400 }}>(format international, ex. +216 20 000 000)</small><input className="inp" required type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} /></label>
+            <CountryPhone key={form._id || 'new'} required countryRequired={false} defaultCountry="TN" phoneLabel="Téléphone WhatsApp" phone={form.phone} onPhone={(v) => set('phone', v)} />
             <label className="lbl">Langues parlées <small style={{ fontWeight: 400 }}>(séparées par des virgules)</small><input className="inp" placeholder="Français, Anglais" value={form.languages} onChange={(e) => set('languages', e.target.value)} /></label>
           </div>
           <label className="lbl">Remarques internes<textarea className="inp" rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} /></label>

@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useApp } from '../context.jsx';
 import { path, placeName } from '../i18n.js';
 import { Seo, ErrorBox, PriceLines } from '../components/ui.jsx';
-import { countryList } from '../lib/countries.js';
 import { CartLine, PromoBox } from './Cart.jsx';
+import CountryPhone from '../components/CountryPhone.jsx';
 
 /** Recalcule le prix d'une excursion du panier avec le guide et la ville de l'hôtel (prix confirmé par l'API). */
 function useQuotes(cart, { guides, city, promoCode, partnerCode }) {
@@ -41,7 +41,6 @@ export default function Checkout() {
   const [sending, setSending] = useState(false);
   const [tried, setTried] = useState(false);
   const [error, setError] = useState(null);
-  const countries = useMemo(() => countryList(lang), [lang]);
   const { quotes, loading } = useQuotes(cart, { guides, city: f.city, promoCode, partnerCode });
   if (cart.length === 0) return <Navigate to={path(lang, 'cart')} replace />;
 
@@ -82,14 +81,8 @@ export default function Checkout() {
           <p className="muted full form-legend">{t('common.requiredLegend')}</p>
           <label className="field full">{t('checkout.name')} *<input required autoComplete="name" value={f.name} onChange={set('name')} /></label>
           <label className="field">{t('checkout.email')} *<input required type="email" autoComplete="email" value={f.email} onChange={set('email')} /></label>
-          <label className="field">{t('checkout.phone')} *<input required type="tel" autoComplete="tel" placeholder="+44 …" value={f.phone} onChange={set('phone')} /></label>
-          <label className="field">{t('checkout.nationality')} *
-            <select required value={f.nationality} onChange={set('nationality')} autoComplete="country">
-              <option value="">{t('checkout.nationalityPh')}</option>
-              <optgroup label="—">{countries.top.map((c) => <option key={`t${c.code}`} value={c.code}>{c.name}</option>)}</optgroup>
-              <optgroup label="A–Z">{countries.all.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</optgroup>
-            </select>
-          </label>
+          <CountryPhone variant="public" lang={lang} required country={f.nationality} onCountry={(v) => setF((x) => ({ ...x, nationality: v }))} phone={f.phone} onPhone={(v) => setF((x) => ({ ...x, phone: v }))}
+            countryLabel={t('checkout.nationality')} phoneLabel={t('checkout.phone')} placeholderCountry={t('checkout.nationalityPh')} />
           {hasExcursion && (
             <label className="field">{t('checkout.city')} *
               <input required list="checkout-cities" value={f.city} onChange={set('city')} placeholder={t('checkout.cityPh')} autoComplete="address-level2" />
