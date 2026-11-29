@@ -16,6 +16,7 @@ import { followsTitle, firstFreeSlug } from '../lib/slugs.js';
 import { byDisplayOrder } from '../lib/order.js';
 import { commissionRows, PAID_STATUSES } from '../lib/commission.js';
 import { applyItemPrice, applyTotal } from '../lib/adjust.js';
+import { normalizePhone } from '../lib/dial.js';
 import { commissionWorkbook } from '../services/commission.js';
 import { seoSummary } from '../services/seoSummary.js';
 import { cleanText } from '../services/text.js';
@@ -152,7 +153,10 @@ r.patch('/bookings/:id', allow('manager'), async (req, res) => {
   const before = b.toObject();
   let driverChanged = false;
   const priceNotes = [];
-  if (body.customer) Object.assign(b.customer, body.customer);
+  if (body.customer) {
+    Object.assign(b.customer, body.customer);
+    if (body.customer.phone !== undefined || body.customer.nationality !== undefined) b.customer.phone = normalizePhone(b.customer.phone, b.customer.nationality);
+  }
   for (const it of body.items || []) {
     const sub = b.items.id(it._id);
     if (!sub) continue;
@@ -300,10 +304,10 @@ r.delete('/fleet/:id', allow('manager'), async (req, res) => {
 });
 
 /* ================= Chauffeurs ================= */
-const driverPublic = (u) => ({ _id: u._id, name: u.name, phone: u.phone, vehicle: u.vehicle || {}, languages: u.languages || [], notes: u.notes || '', active: u.active !== false,
+const driverPublic = (u) => ({ _id: u._id, name: u.name, phone: u.phone, country: u.country || '', vehicle: u.vehicle || {}, languages: u.languages || [], notes: u.notes || '', active: u.active !== false,
   email: /@chauffeurs\.invalid$/.test(u.email || '') ? '' : u.email, canLogin: !/@chauffeurs\.invalid$/.test(u.email || '') });
 const driverBody = z.object({
-  name: z.string().trim().min(2), phone: z.string().trim().min(6),
+  name: z.string().trim().min(2), phone: z.string().trim().min(6), country: z.string().max(2).optional(),
   vehicle: z.object({ label: z.string().optional(), plate: z.string().optional(), capacity: z.coerce.number().int().min(0).optional() }).partial().optional(),
   languages: z.array(z.string()).optional(), notes: z.string().optional(), active: z.boolean().optional(),
   email: z.string().trim().email().optional().or(z.literal('')), password: z.string().min(10).optional().or(z.literal('')),
@@ -315,7 +319,7 @@ r.post('/drivers', allow('manager'), async (req, res) => {
   // Sans e-mail : fiche chauffeur sans accès à l'admin (adresse technique, mot de passe aléatoire)
   const email = b.email || `chauffeur-${crypto.randomBytes(6).toString('hex')}@chauffeurs.invalid`;
   const password = b.password || crypto.randomBytes(24).toString('hex');
-  const u = await User.create({ name: b.name, phone: b.phone, vehicle: b.vehicle, languages: b.languages, notes: b.notes, role: 'driver', email, passwordHash: await bcrypt.hash(password, 12) });
+  const u = await User.create({ name: b.name, phone: normalizePhone(b.phone, b.country), country: b.country, vehicle: b.vehicle, languages: b.languages, notes: b.notes, role: 'driver', email, passwordHash: await bcrypt.hash(password, 12) });
   await audit(req, 'create', 'driver', u._id);
   res.status(201).json(driverPublic(u.toObject()));
 });
@@ -323,7 +327,8 @@ r.put('/drivers/:id', allow('manager'), async (req, res) => {
   const b = driverBody.partial().parse(req.body);
   const u = await User.findOne({ _id: req.params.id, role: 'driver' });
   if (!u) throw new HttpError(404, 'NOT_FOUND');
-  for (const k of ['name', 'phone', 'vehicle', 'languages', 'notes', 'active']) if (b[k] !== undefined) u[k] = b[k];
+  for (const k of ['name', 'phone', 'country', 'vehicle', 'languages', 'notes', 'active']) if (b[k] !== undefined) u[k] = b[k];
+  if (b.phone !== undefined || b.country !== undefined) u.phone = normalizePhone(u.phone, u.country);
   if (b.email) u.email = b.email;
   if (b.password) u.passwordHash = await bcrypt.hash(b.password, 12);
   await u.save();
@@ -533,17 +538,24 @@ async function prepareTranslated(Model, data, before) {
 }
 const TRANSLATED = new Set([Zone, Location, TransferRoute, Post]);
 
+/** Fiches génériques : téléphone enregistré au format international d'après le pays (phone/country, contact.phone/contact.country) */
+function phonesInternational(data) {
+  if (data.phone) data.phone = normalizePhone(data.phone, data.country);
+  if (data.contact?.phone) data.contact = { ...data.contact, phone: normalizePhone(data.contact.phone, data.contact.country) };
+  return data;
+}
 const crud = (Model, entity, roles = ['manager']) => {
   const path = `/${entity}`;
   r.get(path, allow(...roles), async (_req, res) => res.json(await Model.find().sort({ createdAt: -1 }).lean()));
   r.post(path, allow(...roles), async (req, res) => {
-    const data = { ...req.body };
+    const data = phonesInternational({ ...req.body });
     const translation = TRANSLATED.has(Model) ? await prepareTranslated(Model, data, null) : undefined;
     const d = await Model.create(data); await audit(req, 'create', entity, d._id);
     res.status(201).json({ ...d.toObject(), translation });
   });
   r.put(`${path}/:id`, allow(...roles), async (req, res) => {
-    const { _id, createdAt, updatedAt, __v, ...data } = req.body;
+    const { _id, createdAt, updatedAt, __v, ...raw } = req.body;
+    const data = phonesInternational(raw);
     const before = await Model.findById(req.params.id).lean();
     if (!before) throw new HttpError(404, 'NOT_FOUND');
     const translation = TRANSLATED.has(Model) ? await prepareTranslated(Model, data, before) : undefined;
@@ -623,18 +635,19 @@ r.get('/customers', allow('manager'), async (req, res) => {
   const rx = req.query.q ? new RegExp(String(req.query.q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') : null;
   const list = await Booking.aggregate([
     ...(rx ? [{ $match: { $or: [{ 'customer.name': rx }, { 'customer.email': rx }] } }] : []),
-    { $group: { _id: '$customer.email', name: { $last: '$customer.name' }, phone: { $last: '$customer.phone' }, bookings: { $sum: 1 }, total: { $sum: '$totalEur' }, last: { $max: '$firstServiceDate' } } },
+    { $group: { _id: '$customer.email', name: { $last: '$customer.name' }, phone: { $last: '$customer.phone' }, country: { $last: '$customer.nationality' }, bookings: { $sum: 1 }, total: { $sum: '$totalEur' }, last: { $max: '$firstServiceDate' } } },
     { $sort: { last: -1 } }, { $limit: 200 },
   ]);
   const flags = Object.fromEntries((await Customer.find({ email: { $in: list.map((x) => x._id) } }).lean()).map((c) => [c.email, c]));
-  res.json(list.map((x) => ({ ...x, email: x._id, noShowCount: flags[x._id]?.noShowCount || 0, blocked: !!flags[x._id]?.blocked })));
+  res.json(list.map((x) => ({ ...x, email: x._id, country: flags[x._id]?.country || x.country || '', noShowCount: flags[x._id]?.noShowCount || 0, blocked: !!flags[x._id]?.blocked })));
 });
 r.patch('/customers/:email', allow('manager'), async (req, res) => {
   const email = req.params.email.toLowerCase();
-  const b = z.object({ blocked: z.boolean().optional(), name: z.string().min(1).optional(), phone: z.string().optional() }).parse(req.body);
+  const b = z.object({ blocked: z.boolean().optional(), name: z.string().min(1).optional(), phone: z.string().optional(), country: z.string().max(2).optional() }).parse(req.body);
+  if (b.phone) b.phone = normalizePhone(b.phone, b.country);
   const c = await Customer.findOneAndUpdate({ email }, b, { upsert: true, new: true });
   // Le nom et le téléphone sont aussi corrigés sur ses réservations
-  const fix = {}; if (b.name) fix['customer.name'] = b.name; if (b.phone !== undefined) fix['customer.phone'] = b.phone;
+  const fix = {}; if (b.name) fix['customer.name'] = b.name; if (b.phone !== undefined) fix['customer.phone'] = b.phone; if (b.country) fix['customer.nationality'] = b.country;
   if (Object.keys(fix).length) await Booking.updateMany({ 'customer.email': email }, { $set: fix });
   await audit(req, 'update', 'customer', email, null, b);
   res.json(c);
@@ -652,7 +665,8 @@ r.delete('/customers/:email', allow(), async (req, res) => {
 /* ================= Équipe ================= */
 r.get('/users', allow(), async (_req, res) => res.json((await User.find().lean()).map(({ passwordHash, twoFactorSecret, ...u }) => u)));
 r.post('/users', allow(), async (req, res) => {
-  const b = z.object({ name: z.string(), email: z.string().email(), password: z.string().min(10), role: z.enum(['admin', 'manager', 'editor', 'driver', 'partner']), phone: z.string().optional(), partner: z.string().optional() }).parse(req.body);
+  const b = z.object({ name: z.string(), email: z.string().email(), password: z.string().min(10), role: z.enum(['admin', 'manager', 'editor', 'driver', 'partner']), phone: z.string().optional(), country: z.string().max(2).optional(), partner: z.string().optional() }).parse(req.body);
+  if (b.phone) b.phone = normalizePhone(b.phone, b.country);
   const u = await User.create({ ...b, passwordHash: await bcrypt.hash(b.password, 12) });
   await audit(req, 'create', 'user', u._id);
   res.status(201).json(publicUser(u));
@@ -660,6 +674,7 @@ r.post('/users', allow(), async (req, res) => {
 r.put('/users/:id', allow(), async (req, res) => {
   const { password, ...rest } = req.body;
   if (password) rest.passwordHash = await bcrypt.hash(password, 12);
+  if (rest.phone) rest.phone = normalizePhone(rest.phone, rest.country);
   const u = await User.findByIdAndUpdate(req.params.id, rest, { new: true });
   await audit(req, 'update', 'user', req.params.id);
   res.json(publicUser(u));
@@ -681,6 +696,8 @@ r.put('/settings', allow(), async (req, res) => {
   const { _id, createdAt, updatedAt, ...data } = req.body;
   // Numéros et adresses copiés-collés : on retire les caractères invisibles
   if (data.contact) data.contact = Object.fromEntries(Object.entries(data.contact).map(([k, v]) => [k, typeof v === 'string' ? cleanText(v) : v]));
+  if (data.contact?.phone) data.contact.phone = normalizePhone(data.contact.phone, data.contact.country);
+  if (data.contact?.whatsapp) data.contact.whatsapp = normalizePhone(data.contact.whatsapp, data.contact.whatsappCountry);
   const prev = await Settings.findOne().lean();
   const translation = await autoTranslate(data, prev);
   const s = await Settings.findOneAndUpdate({}, data, { new: true, upsert: true });

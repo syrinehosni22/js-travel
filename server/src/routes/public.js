@@ -12,6 +12,7 @@ import { notifyBookingCreated, notifyStatus, sendMail, teamEmail } from '../serv
 import { voucherPdf } from '../services/voucher.js';
 import { antiSpam } from '../middleware.js';
 import { LANGS, config, CURRENCIES } from '../config.js';
+import { normalizePhone } from '../lib/dial.js';
 
 const r = Router();
 const lang = (req) => (LANGS.includes(req.query.lang) ? req.query.lang : 'en');
@@ -279,6 +280,8 @@ const bookingSchema = z.object({
 
 r.post('/bookings', formLimiter, antiSpam, async (req, res) => {
   const body = bookingSchema.parse(req.body);
+  // Numéro enregistré au format international, d'après le pays choisi (« nationalité »)
+  body.customer.phone = normalizePhone(body.customer.phone, body.customer.nationality);
   const booking = await createBooking({ ...body, ip: req.ip });
   notifyBookingCreated(booking).catch((e) => console.error(e));
   res.status(201).json({ ref: booking.ref, token: booking.token, status: booking.status, totalEur: booking.totalEur, totalDisplay: booking.totalDisplay, currency: booking.currency });
@@ -299,6 +302,7 @@ r.get('/bookings/:ref', async (req, res) => {
 r.patch('/bookings/:ref', async (req, res) => {
   const b = await customerBooking(req);
   const upd = z.object({ phone: z.string().optional(), hotel: z.string().optional(), room: z.string().optional(), notes: z.string().optional() }).parse(req.body);
+  if (upd.phone) upd.phone = normalizePhone(upd.phone, b.customer.nationality);
   Object.assign(b.customer, upd);
   b.history.push({ by: 'client', action: 'updated' });
   await b.save();
@@ -337,7 +341,8 @@ r.get('/bookings/:ref/calendar.ics', async (req, res) => {
 
 /* ---------- Contact (§2) ---------- */
 r.post('/contact', formLimiter, antiSpam, async (req, res) => {
-  const m = z.object({ name: z.string().min(2), email: z.string().email(), phone: z.string().optional(), subject: z.string().min(2), message: z.string().min(5).max(5000), consent: z.literal(true), lang: z.string().optional() }).parse(req.body);
+  const m = z.object({ name: z.string().min(2), email: z.string().email(), country: z.string().max(2).optional(), phone: z.string().optional(), subject: z.string().min(2), message: z.string().min(5).max(5000), consent: z.literal(true), lang: z.string().optional() }).parse(req.body);
+  if (m.phone) m.phone = normalizePhone(m.phone, m.country);
   await Message.create(m);
   teamEmail().then((to) => sendMail({ to, subject: `Contact : ${m.subject}`, html: `<p>${m.name} &lt;${m.email}&gt; ${m.phone || ''}</p><p>${m.message.replace(/</g, '&lt;')}</p>` }));
   res.status(201).json({ ok: true });

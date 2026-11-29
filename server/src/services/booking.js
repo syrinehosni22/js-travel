@@ -168,7 +168,7 @@ export async function createBooking({ items, customer, promoCode, partnerCode, c
     history: [{ by: 'client', action: 'created' }],
   });
   if (discount.code) await Promo.updateOne({ code: discount.code }, { $inc: { uses: 1 } });
-  await Customer.updateOne({ email: customer.email.toLowerCase() }, { $setOnInsert: { name: customer.name, phone: customer.phone, lang } }, { upsert: true });
+  await Customer.updateOne({ email: customer.email.toLowerCase() }, { $setOnInsert: { name: customer.name, phone: customer.phone, country: customer.nationality, lang } }, { upsert: true });
   return booking;
 }
 
