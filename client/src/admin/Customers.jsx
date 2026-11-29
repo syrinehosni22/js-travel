@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CountryPhone from '../components/CountryPhone.jsx';
 import { adminApi, adminDownload } from '../api.js';
 import { useLoad, Top, eur, Err, useConfirm, useToast } from './shared.jsx';
 
@@ -29,7 +30,7 @@ export default function Customers() {
           <h3>Modifier le client · <small className="muted">{edit.email}</small></h3>
           <div className="grid-2">
             <label className="lbl">Nom<input className="inp" required value={edit.name || ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></label>
-            <label className="lbl">Téléphone<input className="inp" value={edit.phone || ''} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} /></label>
+            <CountryPhone key={edit.email} phone={edit.phone || ''} onPhone={(v) => setEdit((x) => ({ ...x, phone: v }))} />
           </div>
           <small className="muted">Les corrections s’appliquent aussi à ses réservations.</small>
           <div className="row"><button className="btn btn--green">Enregistrer</button><button type="button" className="btn btn--outline" onClick={() => setEdit(null)}>Annuler</button></div>

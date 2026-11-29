@@ -58,3 +58,20 @@ export function withDialCode(phone, country, previousCountry) {
   const local = KEEP_ZERO.has(country) ? p : p.replace(/^0(?=\d)/, '');
   return `${code} ${local}`;
 }
+
+// Indicatifs partagés par plusieurs pays : pays retenu quand on devine le pays d'un numéro
+const SHARED = { 1: 'US', 7: 'RU', 39: 'IT', 44: 'GB', 61: 'AU', 212: 'MA', 262: 'RE' };
+
+/** Pays deviné d'après l'indicatif d'un numéro (« +216 24… » → TN), sinon null */
+export function countryFromPhone(phone) {
+  const d = String(phone || '').trim().replace(/^00/, '+');
+  if (!d.startsWith('+')) return null;
+  const digits = d.slice(1).replace(/\D/g, '');
+  for (let n = 4; n >= 1; n--) {
+    const code = digits.slice(0, n);
+    if (SHARED[code] && DIAL[SHARED[code]] === code) return SHARED[code];
+    const c = Object.keys(DIAL).find((k) => DIAL[k] === code);
+    if (c) return c;
+  }
+  return null;
+}

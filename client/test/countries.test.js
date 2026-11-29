@@ -27,3 +27,14 @@ describe('indicatif téléphonique selon le pays', () => {
     expect(withDialCode('+21612345', 'FR', 'TN')).toBe('+21612345');
   });
 });
+
+import { countryFromPhone } from '../src/lib/countries.js';
+describe('pays deviné d’après le numéro', () => {
+  it('reconnaît l’indicatif', () => {
+    expect(countryFromPhone('+216 24 500 358')).toBe('TN');
+    expect(countryFromPhone('0033612345678')).toBe('FR');
+    expect(countryFromPhone('+1 514 555 0100')).toBe('US');
+    expect(countryFromPhone('+44 7700 900123')).toBe('GB');
+    expect(countryFromPhone('24500358')).toBe(null);
+  });
+});

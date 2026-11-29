@@ -6,6 +6,7 @@ import { useApp } from '../context.jsx';
 import { LANGS, path } from '../i18n.js';
 import { Seo, ErrorBox, Media, Icon } from '../components/ui.jsx';
 import { telHref, mailHref } from '../lib/contact.js';
+import CountryPhone from '../components/CountryPhone.jsx';
 import { waLink } from '../whatsapp.js';
 
 /** Contact (§2) et demande « Sur mesure » / devis (§3.1 mode « sur devis ») */
@@ -25,7 +26,7 @@ export default function Contact({ custom }) {
     ].filter(Boolean);
     return lines.length ? `${lines.join('\n')}\n\n` : '';
   };
-  const [f, setF] = useState(() => ({ name: '', email: '', phone: '', subject: custom ? t('custom.title') : '', message: prefill(), consent: false, website: '' }));
+  const [f, setF] = useState(() => ({ name: '', email: '', country: '', phone: '', subject: custom ? t('custom.title') : '', message: prefill(), consent: false, website: '' }));
   const [state, setState] = useState({ sent: false, error: null, sending: false });
   const [tried, setTried] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
@@ -46,7 +47,8 @@ export default function Contact({ custom }) {
             <p className="muted full form-legend">{t('common.requiredLegend')}</p>
             <label className="field">{t('contact.name')} *<input required value={f.name} onChange={set('name')} autoComplete="name" /></label>
             <label className="field">{t('contact.email')} *<input required type="email" value={f.email} onChange={set('email')} autoComplete="email" /></label>
-            <label className="field">{t('contact.phone')}<input type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" /></label>
+            <CountryPhone variant="public" lang={lang} country={f.country} onCountry={(v) => setF((x) => ({ ...x, country: v }))} phone={f.phone} onPhone={(v) => setF((x) => ({ ...x, phone: v }))}
+              countryLabel={t('common.country')} phoneLabel={t('contact.phone')} placeholderCountry={t('checkout.nationalityPh')} />
             <label className="field">{t('contact.subject')} *<input required value={f.subject} onChange={set('subject')} /></label>
             <label className="field full">{t('contact.message')} *<textarea required minLength={5} value={f.message} onChange={set('message')} /></label>
             <input className="hp" tabIndex={-1} aria-hidden="true" autoComplete="off" value={f.website} onChange={set('website')} />

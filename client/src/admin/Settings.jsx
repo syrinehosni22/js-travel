@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { adminApi, adminUpload, assetUrl } from '../api.js';
 import { useAdmin } from './AdminApp.jsx';
 import CityTransfersTable from './CityTransfersTable.jsx';
+import CountryPhone from '../components/CountryPhone.jsx';
 import { useLoad, Top, Err, useToast, setPath, getPath, LANGS, RemoveButton, TRANSLATION_WARNING } from './shared.jsx';
 import { SOCIAL_NAMES } from '../social.js';
 
@@ -93,7 +94,7 @@ export default function SettingsAdmin() {
         <section className="panel stack">
           <h2 style={{ fontSize: 18 }}>Coordonnées et avis</h2>
           <div className="grid-3">
-            {inp('contact.phone', 'Téléphone')}{inp('contact.whatsapp', 'WhatsApp (format international)')}{inp('contact.viber', 'Viber')}
+            <CountryPhone defaultCountry="TN" phone={s.contact?.phone || ''} onPhone={(v) => set('contact.phone', v)} /><CountryPhone defaultCountry="TN" phoneLabel="WhatsApp" phone={s.contact?.whatsapp || ''} onPhone={(v) => set('contact.whatsapp', v)} />{inp('contact.viber', 'Viber')}
             {inp('contact.email', 'E-mail')}{inp('contact.address', 'Adresse')}{inp('contact.mapEmbed', 'Google Maps (URL d’intégration)')}
             {inp('social.tripadvisor', 'Tripadvisor (avis)')}{inp('social.googleReviews', 'Lien « Laisser un avis » Google')}
             {inp('reviews.rating', 'Note globale affichée', 'number')}{inp('reviews.count', 'Nombre d’avis', 'number')}
@@ -178,7 +179,7 @@ function MessagingPanel({ email, s, set }) {
       </div>
       {show(res.mail)}
       <div className="row" style={{ alignItems: 'end', flexWrap: 'wrap' }}>
-        <label className="lbl" style={{ flex: '1 1 200px' }}>WhatsApp de test à un client<input className="inp" placeholder="+216 20 000 000" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+        <CountryPhone defaultCountry="TN" phoneLabel="WhatsApp de test à un client" phone={phone} onPhone={setPhone} />
         <label className="lbl" style={{ width: 110 }}>Langue<select className="inp" value={lang} onChange={(e) => setLang(e.target.value)}>{['fr', 'en', 'de', 'it', 'es'].map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select></label>
         <button type="button" className="btn btn--outline btn-sm" disabled={res.wa?.busy || !phone} onClick={() => run('wa', () => adminApi.post('/notifications/test-client', { phone, lang }))}>{res.wa?.busy ? 'Envoi…' : 'Tester WhatsApp'}</button>
       </div>

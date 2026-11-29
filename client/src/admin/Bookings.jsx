@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { adminApi, adminDownload, API_URL } from '../api.js';
 import { useAdmin } from './AdminApp.jsx';
+import CountryPhone from '../components/CountryPhone.jsx';
 import { useLoad, Top, eur, Status, STATUS, Err, useToast, useConfirm } from './shared.jsx';
 import { countryName } from '../lib/countries.js';
 
@@ -40,7 +41,7 @@ function QuickAdd({ kind, onCancel, onCreate }) {
       {isDriver ? (
         <div className="grid-2 grid-2--tight">
           <label className="lbl">Nom *<input className="inp" required minLength={2} autoFocus value={f.name} onChange={set('name')} /></label>
-          <label className="lbl">Téléphone WhatsApp *<input className="inp" required type="tel" placeholder="+216 20 000 000" value={f.phone} onChange={set('phone')} /></label>
+          <CountryPhone required countryRequired={false} defaultCountry="TN" phoneLabel="Téléphone WhatsApp" phone={f.phone} onPhone={(v) => setF((x) => ({ ...x, phone: v }))} />
         </div>
       ) : (
         <div className="grid-3">
@@ -169,10 +170,9 @@ function BookingDrawer({ id, onClose, onSaved }) {
             <div className="grid-2">
               <label className="lbl">Nom<input className="inp" required value={cust.name || ''} onChange={(e) => setCust({ ...cust, name: e.target.value })} /></label>
               <label className="lbl">E-mail<input className="inp" type="email" required value={cust.email || ''} onChange={(e) => setCust({ ...cust, email: e.target.value })} /></label>
-              <label className="lbl">Téléphone<input className="inp" required value={cust.phone || ''} onChange={(e) => setCust({ ...cust, phone: e.target.value })} /></label>
+              <CountryPhone required countryRequired={false} countryLabel="Pays (nationalité)" country={cust.nationality || ''} onCountry={(v) => setCust((c) => ({ ...c, nationality: v }))} phone={cust.phone || ''} onPhone={(v) => setCust((c) => ({ ...c, phone: v }))} />
               <label className="lbl">Ville de l’hôtel<input className="inp" value={cust.city || ''} onChange={(e) => setCust({ ...cust, city: e.target.value })} /></label>
               <label className="lbl">Hôtel<input className="inp" value={cust.hotel || ''} onChange={(e) => setCust({ ...cust, hotel: e.target.value })} /></label>
-              <label className="lbl">Nationalité (code pays, ex. FR)<input className="inp" maxLength={2} value={cust.nationality || ''} onChange={(e) => setCust({ ...cust, nationality: e.target.value.toUpperCase() })} /></label>
               <label className="lbl">Chambre<input className="inp" value={cust.room || ''} onChange={(e) => setCust({ ...cust, room: e.target.value })} /></label>
             </div>
             <label className="lbl">Remarques<textarea className="inp" rows={3} value={cust.notes || ''} onChange={(e) => setCust({ ...cust, notes: e.target.value })} /></label>
