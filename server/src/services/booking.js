@@ -1,3 +1,4 @@
+import { isTooLate } from '../lib/notice.js';
 import { computeExcursionPrice, computeTransferQuotes, discountRate, round2 } from '../lib/pricing.js';
 import { Booking, Excursion, Promo, Partner, TransferConfig, Location, Customer } from '../models/index.js';
 import { getSettings, rateFor } from './settings.js';
@@ -31,13 +32,12 @@ export async function bookedGroups(excursionId, date) {
   });
 }
 
-export async function checkAvailability(excursion, date) {
+export async function checkAvailability(excursion, date, time) {
   const s = await getSettings();
   const a = excursion.availability || {};
   if (!date) return { available: false, reason: 'NO_DATE' };
   const d = new Date(date + 'T12:00:00Z');
-  const hoursAhead = (new Date(date + 'T08:00:00') - Date.now()) / 3600000;
-  if (hoursAhead < (a.minNoticeHours ?? 24)) return { available: false, reason: 'TOO_LATE' };
+  if (isTooLate(excursion, date, time)) return { available: false, reason: 'TOO_LATE' };
   if ((s.calendar?.blocked || []).includes(date) || (a.blockedDates || []).includes(date)) return { available: false, reason: 'CLOSED' };
   if ((a.closedWeekdays || []).includes(d.getUTCDay())) return { available: false, reason: 'CLOSED' };
   const used = await bookedGroups(excursion._id, date);
@@ -63,7 +63,7 @@ export async function monthAvailability(excursion, month) {
   for (let i = 1; i <= days; i++) {
     const date = `${month}-${String(i).padStart(2, '0')}`;
     const wd = new Date(date + 'T12:00:00Z').getUTCDay();
-    const tooLate = (new Date(date + 'T08:00:00') - Date.now()) / 3600000 < (a.minNoticeHours ?? 24);
+    const tooLate = isTooLate(excursion, date);
     if (tooLate) out[date] = 'past';
     else if ((s.calendar?.blocked || []).includes(date) || (a.blockedDates || []).includes(date) || (a.closedWeekdays || []).includes(wd)) out[date] = 'closed';
     else if ((used[date] || 0) >= (a.capacityPerDay ?? 3)) out[date] = 'full';
@@ -126,7 +126,7 @@ export async function createBooking({ items, customer, promoCode, partnerCode, c
       // La ville de l'hôtel (formulaire final) détermine un éventuel transfert
       const { exc, price } = await priceExcursionItem({ ...it, city: it.city || customer.city }, { promoCode, partnerCode, currency, lang });
       if (price.quote || price.error) throw new HttpError(400, 'QUOTE_ONLY', undefined, { excursion: exc._id });
-      const avail = await checkAvailability(exc, it.date);
+      const avail = await checkAvailability(exc, it.date, it.time);
       if (!avail.available) throw new HttpError(409, avail.reason, undefined, { excursion: exc._id, date: it.date });
       if (avail.mode !== 'instant') allInstant = false;
       out.push({

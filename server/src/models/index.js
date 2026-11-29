@@ -72,6 +72,7 @@ export const Settings = mongoose.model('Settings', new mongoose.Schema({
   legal: { privacy: L(), cancellation: L(), terms: L() },
   emailTemplates: Object,   // surcharges par clé et par langue
   seoHome: { type: SeoByLang(), default: () => ({}) },
+  migrations: { type: Object, default: () => ({}) },   // mises à jour de données déjà faites (une seule fois)
   siteKeywords: L(),
   /** Déplacement depuis une autre ville : prix communs à toutes les excursions (une excursion peut les remplacer) */
   cityTransfers: [{ _id: false, city: String, price: Number, per: { type: String, enum: ['person', 'vehicle', 'booking'], default: 'booking' } }],

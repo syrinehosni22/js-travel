@@ -15,6 +15,7 @@ import { startJobs } from './jobs.js';
 import { refreshRates } from './services/settings.js';
 import { bootstrap } from './seed-data.js';
 import { repairExcursionSlugs } from './services/slugs.js';
+import { lowerExcursionNoticeOnce } from './services/notice.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -44,6 +45,8 @@ async function main() {
   await bootstrap();
   // Adresses d'excursions en double (ex. deux fiches « nouvelle-excursion ») : corrigées automatiquement
   await repairExcursionSlugs().catch((e) => console.error('[slugs]', e.message));
+  // Une seule fois : réservation possible le lendemain (anciens délais de 24 / 48 h ramenés à 6 h)
+  await lowerExcursionNoticeOnce().catch((e) => console.error('[réservations]', e.message));
   app.listen(config.port, () => console.log(`[api] http://localhost:${config.port}`));
   startJobs();
   refreshRates();

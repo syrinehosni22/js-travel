@@ -727,6 +727,18 @@ function PricingTab({ e, set, id }) {
   );
 }
 
+/** Applique le délai de réservation de cette fiche à toutes les excursions */
+function NoticeForAll({ hours }) {
+  const confirm = useConfirm();
+  const [msg, setMsg] = useState('');
+  async function apply() {
+    if (!(await confirm({ title: `Appliquer ${hours} h à toutes les excursions ?`, message: `Toutes les excursions seront réservables jusqu’à ${hours} h avant leur départ.`, confirmLabel: 'Appliquer à toutes', danger: false }))) return;
+    const r = await adminApi.put('/excursions/notice', { hours });
+    setMsg(`Appliqué à toutes les excursions (${r.updated} modifiée${r.updated > 1 ? 's' : ''}).`);
+  }
+  return <><button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={apply}>Appliquer ce délai à toutes les excursions</button>{msg && <small role="status" style={{ fontWeight: 400, color: 'var(--green)' }}>{msg}</small>}</>;
+}
+
 function AvailabilityTab({ e, set }) {
   const a = e.availability || {};
   const [d, setD] = useState('');
@@ -736,7 +748,11 @@ function AvailabilityTab({ e, set }) {
       <div className="grid-3">
         <label className="lbl">Confirmation<select className="inp" value={a.mode || 'request'} onChange={(ev) => set('availability.mode', ev.target.value)}><option value="instant">Instantanée</option><option value="request">Sur demande</option></select></label>
         <label className="lbl">Groupes par jour (capacité)<input className="inp" type="number" value={a.capacityPerDay ?? 3} onChange={(ev) => set('availability.capacityPerDay', +ev.target.value)} /></label>
-        <label className="lbl">Délai minimum de réservation (h)<input className="inp" type="number" value={a.minNoticeHours ?? 24} onChange={(ev) => set('availability.minNoticeHours', +ev.target.value)} /></label>
+        <label className="lbl">Réservation possible jusqu’à … heures avant le départ
+          <input className="inp" type="number" min="0" max="240" value={a.minNoticeHours ?? 6} onChange={(ev) => set('availability.minNoticeHours', +ev.target.value)} />
+          <small style={{ fontWeight: 400 }}>Compté jusqu’à l’heure de départ (heure de Tunisie). Ex. départ demain 8 h : 6 = réservable jusqu’à cette nuit 2 h ; 12 = jusqu’à ce soir 20 h ; 24 = jusqu’à aujourd’hui 8 h.</small>
+          <NoticeForAll hours={a.minNoticeHours ?? 6} />
+        </label>
         <label className="lbl">Annulation gratuite jusqu’à (h avant)<input className="inp" type="number" value={e.cancellationFreeHours ?? 24} onChange={(ev) => set('cancellationFreeHours', +ev.target.value)} /></label>
       </div>
       <div><strong>Jours fermés chaque semaine</strong><div className="row">{days.map((n, i) => (

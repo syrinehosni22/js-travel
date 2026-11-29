@@ -186,7 +186,7 @@ const quoteSchema = z.object({
 r.post('/excursions/:id/quote', async (req, res) => {
   const body = quoteSchema.parse(req.body);
   const [{ exc, price, discount }, s] = await Promise.all([priceExcursionItem({ ...body, excursion: req.params.id }, { ...body, lang: lang(req) }), getSettings()]);
-  const availability = body.date ? await checkAvailability(exc, body.date) : null;
+  const availability = body.date ? await checkAvailability(exc, body.date, body.time) : null;
   // Options proposées au formulaire final : guide à cocher et villes avec transfert
   const extras = {
     guide: guideOptionOf(exc),

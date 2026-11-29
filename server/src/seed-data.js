@@ -179,7 +179,7 @@ const EXCURSIONS = [
       guideLanguages: [{ lang: 'de', fee: 0 }, { lang: 'it', fee: 0 }],
       options: [lunch, photo],
     },
-    availability: { mode: 'request', capacityPerDay: 3, minNoticeHours: 24 },
+    availability: { mode: 'request', capacityPerDay: 3, minNoticeHours: 6 },
     seo: seo({
       en: ['carthage sidi bou said private tour', 'Carthage & Sidi Bou Said private tour from your hotel', 'Private Carthage and Sidi Bou Said tour solo or in a group, hotel pick-up, free cancellation 24 h before. Pay on site. Book your day now.', 'Private tour of Carthage and Sidi Bou Said'],
       fr: ['excursion carthage sidi bou said', 'Excursion Carthage et Sidi Bou Saïd privée depuis votre hôtel', 'Excursion privée Carthage et Sidi Bou Saïd seule ou en groupe, prise en charge à l’hôtel, annulation gratuite 24 h. Paiement sur place. Réservez.', 'Excursion privée à Carthage et Sidi Bou Saïd'],
@@ -216,7 +216,7 @@ const EXCURSIONS = [
         { key: 'quad', label: L('Quad in the dunes', 'Quad dans les dunes', 'Quad in den Dünen', 'Quad tra le dune', 'Quad en las dunas'), price: 45, per: 'person' },
       ],
     },
-    availability: { mode: 'request', capacityPerDay: 2, minNoticeHours: 48 },
+    availability: { mode: 'request', capacityPerDay: 2, minNoticeHours: 6 },
     seo: seo({
       en: ['sahara 2 days tour from sousse', 'Sahara 2 days private tour from Sousse | Douz camp', 'Private 2-day Sahara tour from Sousse: El Jem, Matmata, Douz dunes and a night in a desert camp. solo or in a group, pay on site. Book now.', 'Sahara in 2 days, private tour'],
       fr: ['excursion sahara depuis sousse', 'Excursion Sahara 2 jours privée depuis Sousse | Douz', 'Excursion privée Sahara 2 jours depuis Sousse : El Jem, Matmata, dunes de Douz et nuit en campement. seule ou en groupe, paiement sur place.', 'Sahara en 2 jours, excursion privée'],
