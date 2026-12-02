@@ -37,7 +37,7 @@ const en = {
 
 const fr = {
   nav: { home: 'Accueil', excursions: 'Excursions', transfers: 'Transferts', custom: 'Sur mesure', blog: 'Blog', faq: 'FAQ', contact: 'Contact', book: 'Réserver', cart: 'Panier', menu: 'Menu', closeMenu: 'Fermer le menu' },
-  hero: { eyebrow: 'Excursions privées en Tunisie', title: 'Des dunes du Sahara aux ruelles bleues de Sidi Bou Saïd', text: 'Seule ou en groupe, prise en charge à votre hôtel, annulation gratuite jusqu’à 24 h. Vous réglez sur place.', see: 'Voir les excursions', whatsapp: 'Réserver via WhatsApp', waText: 'Bonjour, je souhaite réserver une excursion.', slide: 'Diapositive {{n}}' },
+  hero: { eyebrow: 'Excursions privées en Tunisie', title: 'Des dunes du Sahara aux ruelles bleues de Sidi Bou Saïd', text: 'Seul ou en groupe, prise en charge à votre hôtel, annulation gratuite jusqu’à 24 h. Vous réglez sur place.', see: 'Voir les excursions', whatsapp: 'Réserver via WhatsApp', waText: 'Bonjour, je souhaite réserver une excursion.', slide: 'Diapositive {{n}}' },
   search: { excursion: 'Excursion', transfer: 'Transfert', destination: 'Destination', all: 'Toutes', pickup: 'Prise en charge', date: 'Date', people: 'Personnes', submit: 'Rechercher', from: 'Départ', to: 'Arrivée', place: 'Aéroport, ville ou hôtel', datetime: 'Date et heure', passengers: 'Passagers', seePrices: 'Voir les prix', custom: 'Sur mesure', project: 'Votre projet', projectPh: 'Ex. : Sahara et oasis, 3 jours', arrival: 'Date d’arrivée', days: 'Durée (jours)', quote: 'Demander un devis' },
   cat: { culture: 'Culture', desert: 'Désert', sea: 'Mer', adventure: 'Aventure', family: 'Famille' },
   badge: { private: 'Privé', family: 'Famille', bestseller: 'Best-seller', new: 'Nouveau' },
