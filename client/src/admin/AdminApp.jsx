@@ -76,7 +76,7 @@ export default function AdminApp() {
   return (
     <ConfirmProvider>
     <Ctx.Provider value={{ user, setUser }}>
-      <Helmet><title>Back-office · JS Travel Tunisia</title><meta name="robots" content="noindex" /><html lang="fr" /></Helmet>
+      <Helmet><title>Back-office · JS Travel Tunisia</title><meta name="robots" content="noindex" /><html lang="fr" translate="no" /><meta name="google" content="notranslate" /></Helmet>
       <Routes>
         <Route path="login" element={<Login onLogin={setUser} />} />
         <Route path="*" element={!user ? <Navigate to="/admin/login" replace /> : (

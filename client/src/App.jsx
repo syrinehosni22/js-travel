@@ -33,6 +33,7 @@ function LangRoot() {
     if (!ok) return;
     i18n.changeLanguage(lang);
     document.documentElement.lang = lang;
+    document.documentElement.setAttribute('translate', 'no');
     try { localStorage.setItem('lang', lang); } catch {}
   }, [lang, ok]);
   if (!ok) return <Navigate to={`/${detectLang()}`} replace />;

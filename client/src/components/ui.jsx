@@ -78,7 +78,7 @@ export function Seo({ title, description: own, canonical, alternates, image, noi
   const url = canonical || (typeof window !== 'undefined' ? window.location.pathname : '');
   return (
     <Helmet>
-      <html lang={lang} />
+      <html lang={lang} translate="no" />
       {title && <title>{title.includes('JS Travel') ? title : `${title} | JS Travel Tunisia`}</title>}
       {description && <meta name="description" content={description} />}
       {allKeywords.length > 0 && <meta name="keywords" content={allKeywords.join(', ')} />}
