@@ -10,6 +10,7 @@ import { auth, allow, audit, signToken } from '../middleware.js';
 import { HttpError } from '../services/booking.js';
 import { getSettings, clearSettingsCache, refreshRates } from '../services/settings.js';
 import { driversFor } from '../services/drivers.js';
+import { bookingChanges } from '../services/history.js';
 import { notifyStatus, sendDriverRoadmap, roadmapText, notifyAdminWhatsApp, bookingText, sendMail, sendWhatsApp, notificationStatus, teamEmail } from '../services/notify.js';
 import { slugify, seoErrors, seoOverview, seoScore } from '../services/seo.js';
 import { followsTitle, firstFreeSlug } from '../lib/slugs.js';
@@ -189,9 +190,18 @@ r.patch('/bookings/:id', allow('manager'), async (req, res) => {
       if (c.noShowCount >= (s.noShowBlockAfter || 2)) { c.blocked = true; await c.save(); }
     }
   }
-  b.history.push({ by: req.user.name || req.user.email, action: body.status ? `status:${body.status}` : priceNotes.length ? 'prix modifié' : 'updated', note: [body.note, ...priceNotes].filter(Boolean).join(' · ') || undefined });
+  // Historique : chaque champ modifié, avec l'ancienne et la nouvelle valeur
+  const ids = [...before.items, ...b.items].flatMap((i) => [i.driver, i.vehicle]).filter(Boolean).map(String);
+  const names = {};
+  if (ids.length) {
+    const [us, vs] = await Promise.all([User.find({ _id: { $in: ids } }).select('name').lean(), FleetVehicle.find({ _id: { $in: ids } }).select('label plate').lean()]);
+    us.forEach((u) => { names[String(u._id)] = u.name; });
+    vs.forEach((v) => { names[String(v._id)] = [v.label, v.plate].filter(Boolean).join(' '); });
+  }
+  const changes = bookingChanges(before, b.toObject(), names);
+  b.history.push({ by: req.user.name || req.user.email, action: body.status && body.status !== prevStatus ? `statut : ${body.status}` : priceNotes.length ? 'prix modifié' : 'modifiée', note: [body.note, ...changes, ...priceNotes].filter(Boolean).join(' · ') || undefined });
   await b.save();
-  await audit(req, 'update', 'booking', b._id, { status: before.status }, { status: b.status });
+  await audit(req, 'update', 'booking', b._id, { status: before.status }, { status: b.status, changes });
   if (body.status && body.status !== prevStatus && ['confirmed', 'cancelled'].includes(body.status)) notifyStatus(b, body.status).catch(console.error);
   // Le chauffeur est une information interne : le client n'est pas prévenu d'un changement de chauffeur
   res.json(b);
@@ -201,9 +211,28 @@ r.patch('/bookings/:id', allow('manager'), async (req, res) => {
 r.delete('/bookings/:id', allow('manager'), async (req, res) => {
   const b = await Booking.findById(req.params.id).lean();
   if (!b) throw new HttpError(404, 'NOT_FOUND');
+  // Copie complète gardée dans le journal : la réservation et son historique peuvent être restaurés
+  await audit(req, 'delete', 'booking', b._id, b);
   await Booking.deleteOne({ _id: b._id });
-  await audit(req, 'delete', 'booking', b._id, { ref: b.ref, customer: b.customer?.name, totalEur: b.totalEur });
   res.json({ ok: true });
+});
+
+/** Réservations supprimées (copie gardée dans le journal), les plus récentes d'abord */
+r.get('/bookings-deleted', allow('manager'), async (_req, res) => {
+  const logs = await AuditLog.find({ entity: 'booking', action: 'delete', 'before.ref': { $exists: true } }).sort({ createdAt: -1 }).limit(200).lean();
+  const back = new Set((await Booking.find({ _id: { $in: logs.map((l) => l.entityId) } }).select('_id').lean()).map((x) => String(x._id)));
+  res.json(logs.filter((l) => !back.has(l.entityId)).map((l) => ({ _id: l._id, deletedAt: l.createdAt, deletedBy: l.userName, ref: l.before.ref, customer: l.before.customer?.name, totalEur: l.before.totalEur, firstServiceDate: l.before.firstServiceDate, status: l.before.status })));
+});
+
+r.post('/bookings-deleted/:logId/restore', allow('manager'), async (req, res) => {
+  const log = await AuditLog.findById(req.params.logId).lean();
+  if (!log?.before?.ref || log.action !== 'delete' || log.entity !== 'booking') throw new HttpError(404, 'NOT_FOUND');
+  if (await Booking.exists({ $or: [{ _id: log.before._id }, { ref: log.before.ref }] })) throw new HttpError(409, 'ALREADY_EXISTS');
+  const b = new Booking(log.before);
+  b.history.push({ by: req.user.name || req.user.email, action: 'restaurée', note: `supprimée le ${new Date(log.createdAt).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}${log.userName ? ` par ${log.userName}` : ''}` });
+  await b.save();
+  await audit(req, 'restore', 'booking', b._id);
+  res.json(b);
 });
 
 r.post('/bookings/bulk', allow('manager'), async (req, res) => {
@@ -212,7 +241,7 @@ r.post('/bookings/bulk', allow('manager'), async (req, res) => {
   for (const b of list) {
     b.status = status;
     if (status === 'confirmed') b.items.forEach((i) => { if (i.status === 'pending') i.status = 'confirmed'; });
-    b.history.push({ by: req.user.name, action: `status:${status}` });
+    b.history.push({ by: req.user.name || req.user.email, action: `statut : ${status}`, note: 'action groupée' });
     await b.save();
     if (['confirmed', 'cancelled'].includes(status)) notifyStatus(b, status).catch(console.error);
   }
@@ -223,7 +252,7 @@ r.post('/bookings/bulk', allow('manager'), async (req, res) => {
 r.post('/bookings/:id/resend', allow('manager'), async (req, res) => {
   const b = await Booking.findById(req.params.id);
   if (!b) throw new HttpError(404, 'NOT_FOUND');
-  const r = await notifyStatus(b, 'confirmed');
+  const r = await notifyStatus(b, 'confirmed', { log: false });
   b.history.push({ by: req.user.name || req.user.email, action: 'confirmation envoyée', note: [`e-mail ${r?.mail?.ok ? 'envoyé' : `non envoyé (${r?.mail?.error || '?'})`}`, `WhatsApp ${r?.whatsapp?.ok ? 'envoyé' : `non envoyé (${r?.whatsapp?.error || '?'})`}`].join(' · ') });
   await b.save();
   res.json({ ok: true, email: b.customer.email, phone: b.customer.phone, ...r });
