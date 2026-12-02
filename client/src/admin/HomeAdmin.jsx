@@ -87,7 +87,7 @@ export default function HomeAdmin() {
     try {
       const { translation, ...saved } = await adminApi.put('/home-content', h);
       setH((cur) => ({ ...cur, ...saved })); setDirty(false);
-      say(translation?.error ? `Enregistré (${TRANSLATION_WARNING})` : 'Page d’accueil enregistrée et traduite');
+      say(translation?.error ? `Enregistré (${TRANSLATION_WARNING})` : translation?.disabled ? 'Page d’accueil enregistrée' : 'Page d’accueil enregistrée et traduite');
     } catch (x) { setErr(x); }
     setBusy(false);
   }

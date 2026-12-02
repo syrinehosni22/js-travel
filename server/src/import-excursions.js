@@ -64,7 +64,7 @@ async function main() {
     if (await Excursion.exists({ 'slug.fr': fr })) { report.skipped.push(x.title); console.log(`= déjà présente : ${x.title}`); continue; }
 
     if (TRANSLATE && !DRY) {
-      const tr = await autoTranslate(data, null, { seo: true });
+      const tr = await autoTranslate(data, null, { seo: true, always: true });
       for (const l of Object.keys(tr.languages)) data.translation[l] = 'auto';
       if (tr.error) report.translationErrors.push(`${x.title} : ${tr.error}`);
     }

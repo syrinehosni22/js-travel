@@ -13,6 +13,7 @@
  *   - « Retraduire tout » (force) écrase toutes les langues.
  */
 import { LANGS, config } from '../config.js';
+import { getSettings } from './settings.js';
 
 const cache = new Map();
 const PROVIDER = () => {
@@ -118,7 +119,13 @@ function collectSeo(seo, prevSeo, out) {
  * @param opts.force     retraduire toutes les langues
  * @returns { languages: { de: 12, … }, error }
  */
-export async function autoTranslate(data, before = null, { reviewed = {}, force = false, seo = false, source = SOURCE_LANG() } = {}) {
+export async function autoTranslate(data, before = null, { reviewed = {}, force = false, seo = false, source = SOURCE_LANG(), always = false } = {}) {
+  // Désactivée dans Admin → Paramètres : rien n'est traduit à l'enregistrement.
+  // « Retraduire tout » (force) reste possible, c'est une demande explicite.
+  if (!force && !always) {
+    const s = await getSettings().catch(() => ({}));
+    if (s.autoTranslate !== true) return { languages: {}, error: null, provider: 'off', disabled: true };
+  }
   const fields = [];
   collect(data, before, fields);
   if (seo) collectSeo(data.seo, before?.seo, fields);

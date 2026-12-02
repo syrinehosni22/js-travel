@@ -532,7 +532,7 @@ r.post('/translate', allow('editor', 'manager'), async (req, res) => {
   try { res.json({ texts: await translateTexts(texts, source, target) }); }
   catch (e) { throw new HttpError(502, 'TRANSLATION_FAILED', e.message); }
 });
-r.get('/translate/status', allow('editor', 'manager'), (_req, res) => res.json({ provider: translationProvider(), source: SOURCE_LANG() }));
+r.get('/translate/status', allow('editor', 'manager'), async (_req, res) => res.json({ provider: translationProvider(), source: SOURCE_LANG(), auto: (await getSettings()).autoTranslate === true }));
 
 /** Photos et vidéos par glisser-déposer (stockage disque ; remplaçable par S3/Cloudinary) */
 r.post('/uploads', allow('editor', 'manager'), upload.array('files', 20), (req, res) => {

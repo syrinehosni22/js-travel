@@ -77,6 +77,8 @@ export const Settings = mongoose.model('Settings', new mongoose.Schema({
   /** Déplacement depuis une autre ville : prix communs à toutes les excursions (une excursion peut les remplacer) */
   cityTransfers: [{ _id: false, city: String, price: Number, per: { type: String, enum: ['person', 'vehicle', 'booking'], default: 'booking' } }],
   /** Commission versée sur les réservations réglées (Rapports → Commission) */
+  /** Traduction automatique à l'enregistrement (désactivée par défaut : les langues se remplissent à la main) */
+  autoTranslate: { type: Boolean, default: false },
   commission: { name: { type: String, default: 'Syrine' }, percent: { type: Number, default: 10 } },
   /** Alertes WhatsApp à l'équipe (nouvelle réservation) */
   notifications: {

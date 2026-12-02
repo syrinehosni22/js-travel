@@ -30,7 +30,7 @@ export default function SettingsAdmin() {
     try {
       const { translation, ...saved } = await adminApi.put('/settings', s);
       setS(saved);
-      say(translation?.error ? `Enregistré (${TRANSLATION_WARNING})` : 'Paramètres enregistrés');
+      say(translation?.error && !translation?.disabled ? `Enregistré (${TRANSLATION_WARNING})` : 'Paramètres enregistrés');
     } catch (x) { setErr(x); }
   }
 
@@ -50,6 +50,14 @@ export default function SettingsAdmin() {
         <MessagingPanel email={user?.email} s={s} set={set} />
 
         <WhatsAppAlertsPanel s={s} set={set} />
+
+        <section className="panel stack">
+          <h2 style={{ fontSize: 18 }}>Traduction automatique</h2>
+          <label className="check" style={{ minHeight: 0 }}><input type="checkbox" checked={s.autoTranslate === true} onChange={(e) => set('autoTranslate', e.target.checked)} />Traduire automatiquement le français dans les autres langues à chaque enregistrement</label>
+          <p className="muted" style={{ margin: 0 }}>{s.autoTranslate === true
+            ? 'Activée : les champs anglais, allemand, italien et espagnol sont remplis ou mis à jour à partir du français.'
+            : 'Désactivée : rien n’est traduit ni remplacé. Remplissez chaque langue à la main (onglets EN, DE, IT, ES). Une langue laissée vide affiche le texte anglais. Le bouton « Retraduire tout » d’une excursion reste disponible si vous en avez besoin.'}</p>
+        </section>
 
         <section className="panel stack">
           <h2 style={{ fontSize: 18 }}>Commission</h2>

@@ -310,7 +310,7 @@ function Vehicles({ cfg, update, set }) {
   }
   return (
     <div className="stack">
-      <p className="help">Le nom est saisi en français et traduit automatiquement. <b>Passagers min et max</b> : le client ne voit que les véhicules adaptés à son groupe (ex. berline 1–4, minivan 5–6, van 7–8, minibus 9 et plus). L’ordre compte : le premier véhicule sert de référence pour calculer les prix des nouveaux trajets.</p>
+      <p className="help">Le nom est saisi en français (traduit automatiquement si la traduction automatique est activée dans Paramètres). <b>Passagers min et max</b> : le client ne voit que les véhicules adaptés à son groupe (ex. berline 1–4, minivan 5–6, van 7–8, minibus 9 et plus). L’ordre compte : le premier véhicule sert de référence pour calculer les prix des nouveaux trajets.</p>
       {missing.length > 0 && (
         <div className="alert alert--info row" style={{ justifyContent: 'space-between' }}>
           <span>Véhicules standard absents : {missing.map((x) => x.label.fr).join(', ')}.</span>
@@ -523,7 +523,7 @@ function Pages({ data, zones, zl, reload, say }) {
     try {
       const r = f._id ? await adminApi.put(`/transfer-routes/${f._id}`, f) : await adminApi.post('/transfer-routes', f);
       await reload(); setF(empty);
-      say(r.translation?.error ? `Enregistré (${TRANSLATION_WARNING})` : 'Page enregistrée et traduite');
+      say(r.translation?.error ? `Enregistré (${TRANSLATION_WARNING})` : r.translation?.disabled ? 'Page enregistrée' : 'Page enregistrée et traduite');
     } catch (x) { setErr(x); }
     setBusy(false);
   }

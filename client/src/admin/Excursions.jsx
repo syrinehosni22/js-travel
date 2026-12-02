@@ -158,11 +158,12 @@ function TranslationBar({ e, set, onRetranslate, busy }) {
   return (
     <div className="tr-bar">
       <div>
+        {info && !info.auto ? <><strong>Traduction automatique désactivée.</strong> Remplissez chaque langue à la main avec le sélecteur de langue ; rien n’est remplacé à l’enregistrement (réglage : Paramètres → Traduction automatique).</> : <>
         <strong>Saisissez uniquement en français.</strong> À l’enregistrement, l’anglais, l’allemand, l’italien et l’espagnol sont remplis automatiquement
         {info?.provider === 'deepl' && ' (DeepL).'}
         {info?.provider === 'mymemory' && <> (service gratuit limité ; votre prestataire technique peut activer DeepL pour une meilleure qualité).</>}
         {info?.provider === 'off' && <> — <b>désactivé</b> (TRANSLATE_PROVIDER=off).</>}
-        {!info && '.'}
+        {!info && '.'}</>}
         <div className="tr-langs">
           {LANGS.filter((l) => l !== 'fr').map((l) => (
             <label key={l} className={`tr-chip tr-${e.translation?.[l] || 'missing'}`}>
