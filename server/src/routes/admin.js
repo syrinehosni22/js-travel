@@ -11,6 +11,7 @@ import { HttpError } from '../services/booking.js';
 import { getSettings, clearSettingsCache, refreshRates } from '../services/settings.js';
 import { driversFor } from '../services/drivers.js';
 import { bookingChanges } from '../services/history.js';
+import { notifyTeamBooking } from '../services/notify.js';
 import { notifyStatus, sendDriverRoadmap, roadmapText, notifyAdminWhatsApp, bookingText, sendMail, sendWhatsApp, notificationStatus, teamEmail } from '../services/notify.js';
 import { slugify, seoErrors, seoOverview, seoScore } from '../services/seo.js';
 import { followsTitle, firstFreeSlug } from '../lib/slugs.js';
@@ -138,6 +139,7 @@ r.get('/bookings/:id', allow('manager', 'partner', 'driver'), async (req, res) =
 });
 
 const STATUS = ['new', 'confirmed', 'paid_on_site', 'completed', 'cancelled', 'no_show'];
+const STATUS_FR_MAIL = { new: 'nouvelle', confirmed: 'confirmée', paid_on_site: 'réglée sur place', completed: 'terminée', cancelled: 'annulée', no_show: 'client absent' };
 r.patch('/bookings/:id', allow('manager'), async (req, res) => {
   const body = z.object({
     status: z.enum(STATUS).optional(),
@@ -203,6 +205,9 @@ r.patch('/bookings/:id', allow('manager'), async (req, res) => {
   await b.save();
   await audit(req, 'update', 'booking', b._id, { status: before.status }, { status: b.status, changes });
   if (body.status && body.status !== prevStatus && ['confirmed', 'cancelled'].includes(body.status)) notifyStatus(b, body.status).catch(console.error);
+  // E-mail séparé à l'équipe : qui a modifié quoi
+  const all = [body.note && `Note : ${body.note}`, ...changes, ...priceNotes].filter(Boolean);
+  if (all.length) notifyTeamBooking('teamUpdate', b, { subject: body.status && body.status !== prevStatus ? `Réservation ${STATUS_FR_MAIL[body.status] || body.status}` : 'Réservation modifiée', by: req.user.name || req.user.email, lines: all }).catch(console.error);
   // Le chauffeur est une information interne : le client n'est pas prévenu d'un changement de chauffeur
   res.json(b);
 });
@@ -214,6 +219,7 @@ r.delete('/bookings/:id', allow('manager'), async (req, res) => {
   // Copie complète gardée dans le journal : la réservation et son historique peuvent être restaurés
   await audit(req, 'delete', 'booking', b._id, b);
   await Booking.deleteOne({ _id: b._id });
+  notifyTeamBooking('deleted', b, { subject: 'Réservation supprimée', by: req.user.name || req.user.email, lines: [`Total : ${b.totalEur} €`, 'Restaurable depuis Réservations → Réservations supprimées'] }).catch(console.error);
   res.json({ ok: true });
 });
 
@@ -232,6 +238,7 @@ r.post('/bookings-deleted/:logId/restore', allow('manager'), async (req, res) =>
   b.history.push({ by: req.user.name || req.user.email, action: 'restaurée', note: `supprimée le ${new Date(log.createdAt).toLocaleString('fr-FR', { timeZone: 'Africa/Tunis' })}${log.userName ? ` par ${log.userName}` : ''}` });
   await b.save();
   await audit(req, 'restore', 'booking', b._id);
+  notifyTeamBooking('deleted', b, { subject: 'Réservation restaurée', by: req.user.name || req.user.email }).catch(console.error);
   res.json(b);
 });
 
@@ -241,8 +248,10 @@ r.post('/bookings/bulk', allow('manager'), async (req, res) => {
   for (const b of list) {
     b.status = status;
     if (status === 'confirmed') b.items.forEach((i) => { if (i.status === 'pending') i.status = 'confirmed'; });
+    const prev = b.status;
     b.history.push({ by: req.user.name || req.user.email, action: `statut : ${status}`, note: 'action groupée' });
     await b.save();
+    if (prev !== status) notifyTeamBooking('teamUpdate', b, { subject: `Réservation ${STATUS_FR_MAIL[status] || status}`, by: req.user.name || req.user.email, lines: [`Statut : ${STATUS_FR_MAIL[prev] || prev} → ${STATUS_FR_MAIL[status] || status} (action groupée)`] }).catch(console.error);
     if (['confirmed', 'cancelled'].includes(status)) notifyStatus(b, status).catch(console.error);
   }
   await audit(req, 'bulk_status', 'booking', ids.join(','), null, { status });
