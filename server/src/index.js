@@ -1,4 +1,5 @@
 import express from 'express';
+import { fixSavedTexts } from './services/textFixes.js';
 import mongoose from 'mongoose';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -44,6 +45,8 @@ async function main() {
   await bootstrap();
   // Adresses d'excursions en double (ex. deux fiches « nouvelle-excursion ») : corrigées automatiquement
   await repairExcursionSlugs().catch((e) => console.error('[slugs]', e.message));
+  // Fautes corrigées aussi dans les textes déjà enregistrés (ex. « seule ou en groupe » → « seul ou en groupe »)
+  await fixSavedTexts().catch((e) => console.error('[textes]', e.message));
   app.listen(config.port, () => console.log(`[api] http://localhost:${config.port}`));
   startJobs();
   refreshRates();
