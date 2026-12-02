@@ -5,6 +5,7 @@ import { t } from './i18n.js';
 import { voucherPdf } from './voucher.js';
 import { getSettings } from './settings.js';
 import { driversFor, staffLine } from './drivers.js';
+import { logHistory, sendResult } from './history.js';
 
 const transport = config.smtp.host
   ? nodemailer.createTransport({
@@ -23,11 +24,19 @@ export function notificationStatus() {
   };
 }
 
-/** E-mail(s) de l'équipe : Admin → Paramètres, sinon TEAM_EMAIL du serveur */
+/**
+ * E-mail(s) de l'équipe, dans l'ordre : Admin → Paramètres → Notifications, TEAM_EMAIL du serveur,
+ * l'e-mail de contact du site, puis l'adresse d'envoi (MAIL_FROM, ex. booking@jstraveltrip.com).
+ */
 export async function teamEmail() {
   const s = await getSettings();
-  const list = String(s.notifications?.adminEmail || config.teamEmail || '').split(/[,;\s]+/).map((x) => x.trim()).filter((x) => /.+@.+\..+/.test(x));
-  return list.join(', ') || null;
+  const valid = (v) => String(v || '').split(/[,;\s]+/).map((x) => x.trim().replace(/^<|>$/g, '')).filter((x) => /^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(x));
+  const from = /<([^>]+)>/.exec(config.smtp.from || '')?.[1] || config.smtp.from;
+  for (const src of [s.notifications?.adminEmail, config.teamEmail, s.contact?.email, from]) {
+    const list = valid(src).filter((x) => !/@example\.(com|org)$/i.test(x));
+    if (list.length) return list.join(', ');
+  }
+  return null;
 }
 
 /** Version texte d'un e-mail HTML : les filtres anti-spam pénalisent les e-mails sans partie texte */
@@ -205,14 +214,20 @@ export async function notifyBookingCreated(b) {
     ['Hôtel', [c.hotel, c.city].filter(Boolean).join(', ') + (c.room ? ` (ch. ${c.room})` : '')], ['Remarques', c.notes],
   ].filter(([, v]) => v).map(([k, v]) => `<tr><td style="color:#666;padding:2px 12px 2px 0">${k}</td><td><b>${esc(v)}</b></td></tr>`).join('');
   const n = s.notifications || {};
-  if (n.teamByEmail !== false) await safe(sendMail({
-    to: await teamEmail(),
-    subject: `Nouvelle réservation ${b.ref} · ${c.name || ''} · ${formatMoney(b.totalEur, 'EUR', 'fr')}`,
-    html: layout(`Nouvelle réservation ${b.ref}`, `<table>${info}</table>${summary({ ...(b.toObject?.() ?? b), lang: 'fr' })}<p><a href="${adminUrl}">Ouvrir la réservation dans l'admin</a></p>`),
-  }));
-  if (n.teamByWhatsapp !== false) await safe(notifyAdminWhatsApp(`${bookingText(b)}\nAdmin : ${adminUrl}`));
+  const log = [];
+  // E-mail à l'équipe à chaque nouvelle réservation (décochable dans Admin → Paramètres)
+  if (n.teamByEmail !== false) {
+    const to = await teamEmail();
+    const r = await safe(sendMail({
+      to,
+      subject: `Nouvelle réservation ${b.ref} · ${c.name || ''} · ${formatMoney(b.totalEur, 'EUR', 'fr')}`,
+      html: layout(`Nouvelle réservation ${b.ref}`, `<table>${info}</table>${summary({ ...(b.toObject?.() ?? b), lang: 'fr' })}<p><a href="${adminUrl}">Ouvrir la réservation dans l'admin</a></p>`),
+    }));
+    log.push(sendResult('E-mail équipe', { ...r, to }));
+  } else log.push('E-mail équipe : désactivé dans Paramètres');
+  if (n.teamByWhatsapp !== false) log.push(sendResult('WhatsApp équipe', await safe(notifyAdminWhatsApp(`${bookingText(b)}\nAdmin : ${adminUrl}`))));
   // Client : e-mail de confirmation (avec voucher si confirmée) + WhatsApp
-  await safe(sendMail({
+  const clientMail = await safe(sendMail({
     to: c.email,
     subject: `${confirmed ? t(L, 'confirmed') : t(L, 'received')} · ${b.ref}`,
     html: layout(confirmed ? t(L, 'confirmed') : t(L, 'received'),
@@ -221,10 +236,12 @@ export async function notifyBookingCreated(b) {
        <p><a href="${manageUrl(b)}">${t(L, 'manage')}</a></p>`),
     attachments: pdf ? [{ filename: `${b.ref}.pdf`, content: pdf }] : undefined,
   }));
-  await safe(sendWhatsApp(c.phone, `${confirmed ? t(L, 'confirmed') : t(L, 'received')} · ${b.ref}\n${t(L, 'total')} : ${formatMoney(b.totalEur, 'EUR', L)} ${t(L, 'ttc')}\n${manageUrl(b)}`, { lang: L }));
+  log.push(sendResult('E-mail client', { ...clientMail, to: c.email }));
+  log.push(sendResult('WhatsApp client', await safe(sendWhatsApp(c.phone, `${confirmed ? t(L, 'confirmed') : t(L, 'received')} · ${b.ref}\n${t(L, 'total')} : ${formatMoney(b.totalEur, 'EUR', L)} ${t(L, 'ttc')}\n${manageUrl(b)}`, { lang: L }))));
+  await logHistory(b._id, { by: 'système', action: 'notifications envoyées', note: log.join(' · ') });
 }
 
-export async function notifyStatus(b, kind) {
+export async function notifyStatus(b, kind, { log = true } = {}) {
   const L = b.lang;
   const s = await getSettings();
   const titles = { confirmed: t(L, 'confirmed'), cancelled: t(L, 'cancelled'), reminder: t(L, 'reminder') };
@@ -239,6 +256,8 @@ export async function notifyStatus(b, kind) {
     attachments: pdf ? [{ filename: `${b.ref}.pdf`, content: pdf }] : undefined,
   });
   const wa = await sendWhatsApp(b.customer.phone, `${titles[kind]} · ${b.ref}${driverText ? `\n${driverText}` : ''}\n${manageUrl(b)}`, { lang: L });
+  const names = { confirmed: 'confirmation', cancelled: 'annulation', reminder: 'rappel' };
+  if (log) await logHistory(b._id, { by: 'système', action: `${names[kind]} envoyée au client`, note: [sendResult('E-mail', { ...mail, to: b.customer.email }), sendResult('WhatsApp', wa)].join(' · ') });
   return { mail, whatsapp: wa, drivers: [...drivers.keys()].filter((k) => !k.startsWith('v:')).length };
 }
 

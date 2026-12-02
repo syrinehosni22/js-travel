@@ -6,13 +6,13 @@ import CountryPhone from '../components/CountryPhone.jsx';
 import { useLoad, Top, eur, Status, STATUS, Err, useToast, useConfirm } from './shared.jsx';
 import { countryName } from '../lib/countries.js';
 
-/** Suppression d'une réservation (définitive) avec confirmation */
+/** Suppression d'une réservation avec confirmation (une copie est gardée : restaurable) */
 function useDeleteBooking() {
   const confirm = useConfirm();
   return async (b) => {
     const ok = await confirm({
       title: `Supprimer la réservation ${b.ref} ?`,
-      message: `Réservation de ${b.customer?.name || 'ce client'} (${eur(b.totalEur)}). Elle disparaîtra du planning, des rapports et de l’espace client. Pour garder une trace, préférez le statut « Annulée ».`,
+      message: `Réservation de ${b.customer?.name || 'ce client'} (${eur(b.totalEur)}). Elle disparaîtra du planning, des rapports et de l’espace client. Une copie est gardée : vous pourrez la restaurer depuis « Réservations supprimées ». Pour un client qui annule, préférez le statut « Annulée ».`,
       confirmLabel: 'Supprimer la réservation',
     });
     if (!ok) return false;
@@ -266,16 +266,67 @@ function BookingDrawer({ id, onClose, onSaved }) {
         </>}
         {canEdit && (
           <div className="panel danger-zone row" style={{ justifyContent: 'space-between' }}>
-            <span className="muted">Supprimer définitivement cette réservation</span>
+            <span className="muted">Supprimer cette réservation (restaurable depuis « Réservations supprimées »)</span>
             <button type="button" className="btn btn--danger-outline btn-sm" onClick={async () => { if (await removeBooking(b)) { onSaved(); onClose(); } }}>Supprimer</button>
           </div>
         )}
-        <details><summary style={{ cursor: 'pointer', fontWeight: 600 }}>Historique</summary>
-          <ul className="muted" style={{ fontSize: 13 }}>{b.history.map((h, k) => <li key={k}>{new Date(h.at).toLocaleString('fr-FR')} · {h.by} · {h.action} {h.note}</li>)}</ul>
-        </details>
+        <BookingHistory history={b.history} />
         {toast}
       </aside>
     </>
+  );
+}
+
+/** Anciens libellés techniques de l'historique → texte lisible */
+const HISTORY_ACTIONS = { created: 'réservation créée sur le site', created_by_team: 'réservation saisie par l’équipe', updated: 'modifiée', cancelled: 'annulée par le client' };
+function historyAction(a = '') {
+  if (HISTORY_ACTIONS[a]) return HISTORY_ACTIONS[a];
+  const m = /^status:(.+)$/.exec(a) || /^statut : (.+)$/.exec(a);
+  return m ? `statut : ${STATUS[m[1]] || m[1]}` : a;
+}
+
+/** Historique complet d'une réservation, du plus récent au plus ancien */
+function BookingHistory({ history = [] }) {
+  const list = [...history].reverse();
+  return (
+    <details open className="panel"><summary style={{ cursor: 'pointer', fontWeight: 600 }}>Historique ({list.length})</summary>
+      {list.length === 0 ? <p className="muted">Aucune action enregistrée.</p> : (
+        <ol className="history">{list.map((h, k) => (
+          <li key={k}>
+            <div><b>{historyAction(h.action)}</b> <span className="muted">· {h.by || '—'} · {h.at ? new Date(h.at).toLocaleString('fr-FR') : ''}</span></div>
+            {h.note && <ul className="muted">{h.note.split(' · ').map((x, j) => <li key={j}>{x}</li>)}</ul>}
+          </li>
+        ))}</ol>
+      )}
+    </details>
+  );
+}
+
+/** Réservations supprimées : une copie complète est gardée, on peut la restaurer */
+function DeletedBookings({ onRestored }) {
+  const { data, error, reload } = useLoad(() => adminApi.get('/bookings-deleted'));
+  const [err, setErr] = useState(null);
+  const restore = async (d) => {
+    try { await adminApi.post(`/bookings-deleted/${d._id}/restore`); reload(); onRestored(d.ref); } catch (x) { setErr(x); }
+  };
+  return (
+    <div className="panel stack" style={{ marginBottom: 12 }}>
+      <b>Réservations supprimées</b>
+      <Err error={error || err} />
+      {data && data.length === 0 && <p className="muted" style={{ margin: 0 }}>Aucune réservation supprimée.</p>}
+      {data?.length > 0 && (
+        <div className="tbl-wrap"><table className="tbl">
+          <thead><tr><th>N°</th><th>Client</th><th>Date</th><th>Total</th><th>Supprimée le</th><th></th></tr></thead>
+          <tbody>{data.map((d) => (
+            <tr key={d._id}>
+              <td>{d.ref}</td><td>{d.customer}</td><td>{d.firstServiceDate || '—'}</td><td>{eur(d.totalEur)}</td>
+              <td>{new Date(d.deletedAt).toLocaleString('fr-FR')}{d.deletedBy ? ` · ${d.deletedBy}` : ''}</td>
+              <td><button className="btn btn--outline btn-sm" onClick={() => restore(d)}>Restaurer</button></td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </div>
   );
 }
 
@@ -284,6 +335,7 @@ export default function Bookings() {
   const [f, setF] = useState({ status: '', from: '', to: '', q: params.get('q') || '' });
   const [sel, setSel] = useState([]);
   const [open, setOpen] = useState(params.get('open'));
+  const [showDeleted, setShowDeleted] = useState(false);
   const [saved, setSaved] = useState(() => { try { return JSON.parse(localStorage.getItem('tt_filters') || '[]'); } catch { return []; } });
   const query = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
   const { data, error, reload } = useLoad(() => adminApi.get(`/bookings?${query}`), [query]);
@@ -303,7 +355,9 @@ export default function Bookings() {
     <>
       <Top title="Réservations">
         <button className="btn btn--outline btn-sm" onClick={() => adminDownload(`/bookings/export.csv?${query}`, 'reservations.csv')}>Export CSV / Excel</button>
+        {canEdit && <button className="btn btn--outline btn-sm" aria-expanded={showDeleted} onClick={() => setShowDeleted((x) => !x)}>Réservations supprimées</button>}
       </Top>
+      {showDeleted && <DeletedBookings onRestored={(ref) => { reload(); say(`Réservation ${ref} restaurée`); }} />}
       <div className="panel row" style={{ marginBottom: 12, alignItems: 'flex-end' }}>
         <label className="lbl">Statut<select className="inp" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}><option value="">Tous</option>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label className="lbl">Du<input className="inp" type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
