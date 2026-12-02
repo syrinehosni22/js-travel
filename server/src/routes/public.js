@@ -8,7 +8,8 @@ import { publicReview, siteRating } from '../services/reviews.js';
 import { byDisplayOrder } from '../lib/order.js';
 import { getSettings, rateFor } from '../services/settings.js';
 import { priceExcursionItem, transferQuotes, createBooking, checkAvailability, monthAvailability, canCustomerCancel, resolveDiscount, HttpError } from '../services/booking.js';
-import { notifyBookingCreated, notifyStatus, sendMail, teamEmail } from '../services/notify.js';
+import { bookingChanges } from '../services/history.js';
+import { notifyBookingCreated, notifyStatus, teamEventEmail, notifyTeamBooking } from '../services/notify.js';
 import { voucherPdf } from '../services/voucher.js';
 import { antiSpam } from '../middleware.js';
 import { LANGS, config, CURRENCIES } from '../config.js';
@@ -150,8 +151,8 @@ r.post('/reviews', reviewLimiter, async (req, res) => {
   if (req.body?.website) throw new HttpError(400, 'SPAM');
   const d = reviewInput.parse(req.body);
   const review = await Review.create({ ...d, scope: 'site', name: cleanText(d.name), comment: cleanText(d.comment), email: d.email || undefined, lang: LANGS.includes(d.lang) ? d.lang : undefined });
-  teamEmail().then((to) => sendMail({ to, subject: `Nouvel avis sur le site ${'★'.repeat(d.rating)}`,
-    html: `<p><b>${escHtml(review.name)}</b> — ${d.rating}/5</p><p>${escHtml(review.comment)}</p><p>À valider dans l’admin, rubrique « Avis clients ».</p>` }));
+  teamEventEmail('review', { subject: `Nouvel avis sur le site ${'★'.repeat(d.rating)}`,
+    html: `<p><b>${escHtml(review.name)}</b> — ${d.rating}/5</p><p>${escHtml(review.comment)}</p><p>À valider dans l’admin, rubrique « Avis clients ».</p>` }).catch(console.error);
   res.status(201).json({ ok: true, pending: true });
 });
 
@@ -163,8 +164,8 @@ r.post('/excursions/:id/reviews', reviewLimiter, async (req, res) => {
   if (!e) throw new HttpError(404, 'NOT_FOUND');
   const review = await Review.create({ ...d, name: cleanText(d.name), comment: cleanText(d.comment), email: d.email || undefined, lang: LANGS.includes(d.lang) ? d.lang : undefined, excursion: id });
   const esc = (s) => String(s || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  teamEmail().then((to) => sendMail({ to, subject: `Nouvel avis ${'★'.repeat(d.rating)} : ${e.title?.fr || ''}`,
-    html: `<p><b>${esc(review.name)}</b> — ${d.rating}/5</p><p>${esc(review.comment)}</p><p>À valider dans l’admin, rubrique « Avis ».</p>` }));
+  teamEventEmail('review', { subject: `Nouvel avis ${'★'.repeat(d.rating)} : ${e.title?.fr || ''}`,
+    html: `<p><b>${esc(review.name)}</b> — ${d.rating}/5</p><p>${esc(review.comment)}</p><p>À valider dans l’admin, rubrique « Avis ».</p>` }).catch(console.error);
   res.status(201).json({ ok: true, pending: true });
 });
 
@@ -200,6 +201,9 @@ r.post('/excursions/:id/quote', async (req, res) => {
 r.post('/waitlist', formLimiter, async (req, res) => {
   const w = z.object({ excursion: z.string(), date: z.string(), email: z.string().email(), name: z.string().optional(), phone: z.string().optional(), participants: z.number().optional(), lang: z.string().optional() }).parse(req.body);
   await Waitlist.create(w);
+  const exc = await Excursion.findById(w.excursion).select('title').lean().catch(() => null);
+  teamEventEmail('waitlist', { subject: `Liste d’attente : ${exc?.title?.fr || 'excursion'} le ${w.date}`,
+    lines: [`Client : ${w.name || '—'} · ${w.email}${w.phone ? ` · ${w.phone}` : ''}`, w.participants && `Personnes : ${w.participants}`] }).catch(console.error);
   res.status(201).json({ ok: true });
 });
 
@@ -303,9 +307,12 @@ r.patch('/bookings/:ref', async (req, res) => {
   const b = await customerBooking(req);
   const upd = z.object({ phone: z.string().optional(), hotel: z.string().optional(), room: z.string().optional(), notes: z.string().optional() }).parse(req.body);
   if (upd.phone) upd.phone = normalizePhone(upd.phone, b.customer.nationality);
+  const before = b.toObject();
   Object.assign(b.customer, upd);
-  b.history.push({ by: 'client', action: 'updated' });
+  const changes = bookingChanges(before, b.toObject());
+  b.history.push({ by: 'client', action: 'modifiée par le client', note: changes.join(' · ') || undefined });
   await b.save();
+  if (changes.length) notifyTeamBooking('clientUpdate', b, { subject: 'Réservation modifiée par le client', lines: changes }).catch(console.error);
   res.json({ ok: true });
 });
 
@@ -317,6 +324,7 @@ r.post('/bookings/:ref/cancel', async (req, res) => {
   b.history.push({ by: 'client', action: 'cancelled' });
   await b.save();
   notifyStatus(b, 'cancelled').catch(console.error);
+  notifyTeamBooking('clientCancel', b, { subject: 'Réservation annulée par le client', lines: b.items.map((i) => `${i.title} · ${i.date}${i.time ? ` ${i.time}` : ''}`) }).catch(console.error);
   res.json({ ok: true });
 });
 
@@ -344,7 +352,8 @@ r.post('/contact', formLimiter, antiSpam, async (req, res) => {
   const m = z.object({ name: z.string().min(2), email: z.string().email(), country: z.string().max(2).optional(), phone: z.string().optional(), subject: z.string().min(2), message: z.string().min(5).max(5000), consent: z.literal(true), lang: z.string().optional() }).parse(req.body);
   if (m.phone) m.phone = normalizePhone(m.phone, m.country);
   await Message.create(m);
-  teamEmail().then((to) => sendMail({ to, subject: `Contact : ${m.subject}`, html: `<p>${m.name} &lt;${m.email}&gt; ${m.phone || ''}</p><p>${m.message.replace(/</g, '&lt;')}</p>` }));
+  teamEventEmail('contact', { subject: `Message de contact : ${m.subject}`, lines: [`De : ${m.name} <${m.email}>`, m.phone && `Téléphone : ${m.phone}`],
+    html: `<p style="white-space:pre-wrap">${escHtml(m.message)}</p><p>Répondez directement à ${escHtml(m.email)}.</p>` }).catch(console.error);
   res.status(201).json({ ok: true });
 });
 
