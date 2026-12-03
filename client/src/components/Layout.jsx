@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context.jsx';
@@ -125,6 +125,7 @@ function CookieBanner() {
   const [choice, setChoice] = useState(() => { try { return localStorage.getItem('consent'); } catch { return null; } });
   useEffect(() => { if (choice === 'granted') grant(); }, []); // eslint-disable-line
   function grant() {
+    window.fbq?.('consent', 'grant'); // débloque le Meta Pixel (envoie le PageView mis en attente)
     window.gtag?.('consent', 'update', { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' });
     const id = import.meta.env.VITE_GTM_ID;
     if (id && !document.getElementById('gtm')) {
@@ -151,6 +152,12 @@ export default function Layout({ children }) {
   const [showTop, setShowTop] = useState(false);
   const loc = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  // Meta Pixel : un PageView à chaque changement de page (le 1er est déjà envoyé par index.html)
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (firstView.current) { firstView.current = false; return; }
+    window.fbq?.('track', 'PageView');
+  }, [loc.pathname]);
   useEffect(() => {
     const on = () => setShowTop(window.scrollY > 600);
     window.addEventListener('scroll', on, { passive: true });
