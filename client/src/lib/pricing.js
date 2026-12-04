@@ -380,8 +380,26 @@ export function tierFor(v, pax) {
   return vehicleTiers(v).find((t) => pax >= t.from && pax <= t.to) || null;
 }
 
-export function computeTransferQuotes({ grid = [], vehicles = [], supplements = {}, returnDiscount = 0, groups = {} }, request, ctx = {}) {
+/** Politique enfants des transferts par défaut : 1–4 ans gratuit, 5–12 ans −50 % (en parts du prix du véhicule) */
+export const TRANSFER_CHILD_POLICY = { childDiscount: 0.5, infantDiscount: 1 };
+
+/**
+ * Part du prix du véhicule réellement payée : chaque adulte paie une part, chaque enfant (5–12 ans)
+ * une demi-part, chaque petit enfant (1–4 ans) rien. Ex. 2 adultes + 1 enfant + 1 petit → 2,5 / 4.
+ * Sans adulte, pas de réduction.
+ */
+export function transferChildShare(p = {}, policy = TRANSFER_CHILD_POLICY) {
+  const a = +p.adult || 0, c = +p.child || 0, i = +p.infant || 0;
+  const n = a + c + i;
+  if (!a || !n) return 1;
+  const cd = Math.min(1, Math.max(0, policy.childDiscount ?? 0.5));
+  const id = Math.min(1, Math.max(0, policy.infantDiscount ?? 1));
+  return (a + c * (1 - cd) + i * (1 - id)) / n;
+}
+
+export function computeTransferQuotes({ grid = [], vehicles = [], supplements = {}, returnDiscount = 0, groups = {}, childPolicy = TRANSFER_CHILD_POLICY }, request, ctx = {}) {
   const pax = (request.passengers?.adult || 0) + (request.passengers?.child || 0) + (request.passengers?.infant || 0);
+  const share = transferChildShare(request.passengers, childPolicy || TRANSFER_CHILD_POLICY);
   // Groupes : au-delà de « onRequestAbove » passagers (20 par défaut), prix sur demande ; maximum « maxPassengers » (50)
   const above = groups.onRequestAbove ?? 20;
   const max = groups.maxPassengers ?? 50;
@@ -415,9 +433,13 @@ export function computeTransferQuotes({ grid = [], vehicles = [], supplements = 
       if (v.onRequest) return { vehicle: v.key, label: v.label, minPassengers: v.minPassengers || 1, maxPassengers: v.maxPassengers, maxLuggage: v.maxLuggage, onRequest: true, lines: [], totalEur: null, total: null, night: isNight(hour) };
       const found = findPrice(v);
       if (!found) return null;
-      const basePrice = found.price;
+      const fullPrice = found.price;
       const range = found.tier ? { minPassengers: found.tier.from, maxPassengers: found.tier.to } : { minPassengers: v.minPassengers || 1, maxPassengers: v.maxPassengers };
-      const lines = [{ key: 'route', amount: basePrice }];
+      const lines = [{ key: 'route', amount: fullPrice }];
+      // Réduction enfants sur le prix du trajet (aller, et retour plus bas)
+      const childCut = round2(fullPrice * (1 - share));
+      if (childCut > 0) lines.push({ key: 'childReduction', amount: -childCut });
+      const basePrice = round2(fullPrice - childCut);
       let oneWay = basePrice;
       if (isNight(hour) && supplements.nightPercent) {
         const s = round2(basePrice * supplements.nightPercent / 100);

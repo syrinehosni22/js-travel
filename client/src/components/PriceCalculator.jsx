@@ -81,7 +81,8 @@ export default function PriceCalculator({ excursion }) {
   const canBook = date && avail?.available && !price.quote && !price.error;
   const unit = (o) => t(o.per === 'person' ? 'calc.perPersonOpt' : o.per === 'vehicle' ? 'calc.perVehicleOpt' : 'calc.perBookingOpt');
 
-  const ages = { c: pr.childAges || [4, 11], i: pr.infantAges || [0, 3] };
+  const ages = { c: pr.childAges || [5, 12], i: pr.infantAges || [1, 4] };
+  const infantPct = Math.round((pr.infantDiscount ?? 1) * 100);
   const from = excursion.from;
   const fromUnit = from?.per === 'vehicle' ? t('price.perVehicle') : from?.per === 'group' ? t('price.perGroup') : t('price.perPerson');
   return (
@@ -95,9 +96,9 @@ export default function PriceCalculator({ excursion }) {
 
         <div className="calc__people">
           <span className="calc__label"><Icon name="users" size={16} /> {t('search.people')}</span>
-          <Counter label={t('calc.adults')} hint={t('calc.adultsHint')} value={p.adult} min={1} max={maxGroup} onChange={(v) => setP({ ...p, adult: v })} />
+          <Counter label={t('calc.adults')} hint={t('calc.adultsHint', { from: (ages.c[1] ?? 12) + 1 })} value={p.adult} min={1} max={maxGroup} onChange={(v) => setP({ ...p, adult: v })} />
           <Counter label={t('calc.children')} hint={(pr.childDiscount ?? 0) > 0 ? t('calc.childrenHint', { from: ages.c[0], to: ages.c[1], pct: Math.round(pr.childDiscount * 100) }) : t('calc.infantsHint', { from: ages.c[0], to: ages.c[1] })} value={p.child} max={maxGroup} onChange={(v) => setP({ ...p, child: v })} />
-          <Counter label={t('calc.infants')} hint={t('calc.infantsHint', { from: ages.i[0], to: ages.i[1] })} value={p.infant} max={maxGroup} onChange={(v) => setP({ ...p, infant: v })} />
+          <Counter label={t('calc.infants')} hint={infantPct >= 100 ? t('calc.infantsFree', { from: ages.i[0], to: ages.i[1] }) : infantPct > 0 ? t('calc.childrenHint', { from: ages.i[0], to: ages.i[1], pct: infantPct }) : t('calc.infantsHint', { from: ages.i[0], to: ages.i[1] })} value={p.infant} max={maxGroup} onChange={(v) => setP({ ...p, infant: v })} />
         </div>
 
         <div className="field calc__field" style={{ flex: 'none' }}><span className="calc__label"><Icon name="calendar" size={16} /> {t('calc.date')}</span>

@@ -160,7 +160,7 @@ export async function notifyAdminWhatsApp(text) {
 /** Texte d'une réservation (alerte équipe et bouton « Envoyer via WhatsApp » de l'admin) */
 export function bookingText(b, drivers = new Map()) {
   const c = b.customer || {};
-  const p = (x) => [x?.adult && `${x.adult} ad.`, x?.child && `${x.child} enf.`, x?.infant && `${x.infant} bébé`].filter(Boolean).join(' + ');
+  const p = (x) => [x?.adult && `${x.adult} ad.`, x?.child && `${x.child} enf.`, x?.infant && `${x.infant} petit(s) enf.`].filter(Boolean).join(' + ');
   const extras = (i) => (i.lines || []).filter((l) => ['option', 'guide', 'cityTransfer'].includes(l.key))
     .map((l) => (l.key === 'guide' ? 'guide' : l.key === 'cityTransfer' ? `déplacement depuis ${l.label}` : l.label)).join(', ');
   const items = (b.items || []).map((i) => {

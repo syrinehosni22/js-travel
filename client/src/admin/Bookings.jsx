@@ -193,7 +193,7 @@ function BookingDrawer({ id, onClose, onSaved }) {
           <div key={i._id} className="panel stack" style={{ gap: 8 }}>
             <div className="row" style={{ justifyContent: 'space-between' }}><strong>{i.title}</strong>
               <span>{i.basePriceEur != null && i.basePriceEur !== i.totalEur && <s className="muted" style={{ marginRight: 8 }}>{eur(i.basePriceEur)}</s>}{eur(i.totalEur)}</span></div>
-            <span className="muted">{i.date} {i.time} · {i.participants?.adult} ad. {i.participants?.child ? `+ ${i.participants.child} enf.` : ''} {i.participants?.infant ? `+ ${i.participants.infant} bébé` : ''} {i.zone && `· ${i.zone}`} {i.guideLang && `· guide ${i.guideLang.toUpperCase()}`}</span>
+            <span className="muted">{i.date} {i.time} · {i.participants?.adult} ad. {i.participants?.child ? `+ ${i.participants.child} enf.` : ''} {i.participants?.infant ? `+ ${i.participants.infant} petit(s) enf.` : ''} {i.zone && `· ${i.zone}`} {i.guideLang && `· guide ${i.guideLang.toUpperCase()}`}</span>
             {i.transfer && <span className="muted">{i.transfer.from} → {i.transfer.to} · {i.transfer.vehicle} {i.transfer.flightNumber && `· vol ${i.transfer.flightNumber}`}</span>}
             {i.options?.length > 0 && <span className="muted">Options : {i.options.join(', ')}</span>}
             {(i.lines || []).filter((l) => l.key === 'guide' || l.key === 'cityTransfer').map((l, k) => (

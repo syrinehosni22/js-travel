@@ -632,11 +632,13 @@ function PricingTab({ e, set, id }) {
         <label className="lbl">Supplément par personne au-delà (€)<input className="inp" type="number" value={pr.flat?.extraPerPerson ?? ''} onChange={(ev) => set(P('flat.extraPerPerson'), +ev.target.value)} /></label>
       </div>}
 
-      <div className="grid-3">
-        <label className="lbl">Réduction enfant (0,5 = −50 %)<input className="inp" type="number" step="0.05" value={pr.childDiscount ?? 0} onChange={(ev) => set(P('childDiscount'), +ev.target.value)} /></label>
-        <label className="lbl">Âges enfant (de, à)<input className="inp" value={(pr.childAges || [4, 11]).join(',')} onChange={(ev) => set(P('childAges'), ev.target.value.split(',').map(Number))} /></label>
-        <label className="lbl">Réduction bébé (1 = gratuit)<input className="inp" type="number" step="0.05" value={pr.infantDiscount ?? 0} onChange={(ev) => set(P('infantDiscount'), +ev.target.value)} /></label>
+      <div className="grid-2">
+        <label className="lbl">Réduction enfant (0,5 = −50 %)<input className="inp" type="number" step="0.05" min="0" max="1" value={pr.childDiscount ?? 0.5} onChange={(ev) => set(P('childDiscount'), +ev.target.value)} /></label>
+        <label className="lbl">Âges enfant (de, à)<input className="inp" value={(pr.childAges || [5, 12]).join(',')} onChange={(ev) => set(P('childAges'), ev.target.value.split(',').map(Number))} /></label>
+        <label className="lbl">Réduction petit enfant (1 = gratuit)<input className="inp" type="number" step="0.05" min="0" max="1" value={pr.infantDiscount ?? 1} onChange={(ev) => set(P('infantDiscount'), +ev.target.value)} /></label>
+        <label className="lbl">Âges petit enfant (de, à)<input className="inp" value={(pr.infantAges || [1, 4]).join(',')} onChange={(ev) => set(P('infantAges'), ev.target.value.split(',').map(Number))} /></label>
       </div>
+      <p className="help" style={{ marginTop: -4 }}>Par défaut pour toutes les excursions : 1–4 ans gratuit, 5–12 ans −50 %. Ne s’applique pas aux tarifs « par véhicule » ou « forfait groupe ».</p>
 
       <GuideOptionPanel e={e} set={set} />
       <CityTransfersPanel e={e} set={set} />
