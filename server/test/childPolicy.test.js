@@ -15,12 +15,13 @@ test('politique enfants : 1–4 ans gratuit, 5–12 ans −50 %', () => {
 
 test('transferts : prix du véhicule réduit selon les enfants', async () => {
   const { computeTransferQuotes, transferChildShare } = await import('../src/lib/pricing.js');
-  assert.equal(transferChildShare({ adult: 2, child: 1, infant: 1 }), 2.5 / 4);
+  assert.equal(transferChildShare({ adult: 2, child: 1, infant: 1 }), 2.5 / 3);
+  assert.equal(transferChildShare({ adult: 2, infant: 2 }), 1); // petits enfants : 0, aucun effet
   assert.equal(transferChildShare({ adult: 0, child: 2 }), 1);
   const cfg = { grid: [{ fromZone: 'a', toZone: 'b', vehicle: 'sedan', price: 40 }], vehicles: [{ key: 'sedan', maxPassengers: 4 }] };
   const [q] = computeTransferQuotes(cfg, { fromZone: 'a', toZone: 'b', datetime: '2026-12-10T12:00', passengers: { adult: 2, child: 1, infant: 1 } });
-  assert.equal(q.totalEur, 25); // 40 × 2,5 / 4
-  assert.deepEqual(q.lines.find((l) => l.key === 'childReduction'), { key: 'childReduction', amount: -15 });
+  assert.equal(q.totalEur, 33.33); // 40 × 2,5 / 3
+  assert.deepEqual(q.lines.find((l) => l.key === 'childReduction'), { key: 'childReduction', amount: -6.67 });
   const [adults] = computeTransferQuotes(cfg, { fromZone: 'a', toZone: 'b', datetime: '2026-12-10T12:00', passengers: { adult: 3 } });
   assert.equal(adults.totalEur, 40);
 });
