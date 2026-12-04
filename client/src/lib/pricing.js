@@ -381,8 +381,8 @@ export function tierFor(v, pax) {
   return vehicleTiers(v).find((t) => pax >= t.from && pax <= t.to) || null;
 }
 
-/** Politique enfants des transferts par défaut : 1–4 ans gratuit, 5–12 ans −50 % (en parts du prix du véhicule) */
-export const TRANSFER_CHILD_POLICY = { childDiscount: 0.5, infantDiscount: 1 };
+/** Politique enfants des transferts : 1–4 ans non comptés (0 €), 5 ans et plus plein tarif (pas de réduction) */
+export const TRANSFER_CHILD_POLICY = { childDiscount: 0, infantDiscount: 1 };
 
 /**
  * Part du prix du véhicule réellement payée : chaque adulte paie une part, chaque enfant (5–12 ans)
@@ -392,7 +392,7 @@ export const TRANSFER_CHILD_POLICY = { childDiscount: 0.5, infantDiscount: 1 };
 export function transferChildShare(p = {}, policy = TRANSFER_CHILD_POLICY) {
   const a = +p.adult || 0, c = +p.child || 0;
   if (!a) return 1;
-  const cd = Math.min(1, Math.max(0, policy.childDiscount ?? 0.5));
+  const cd = Math.min(1, Math.max(0, policy.childDiscount ?? 0));
   return (a + c * (1 - cd)) / (a + c);
 }
 

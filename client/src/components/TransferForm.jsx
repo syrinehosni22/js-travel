@@ -49,7 +49,7 @@ export default function TransferForm({ compact, initial, onSearch }) {
       <label className="field">{t('search.datetime')} *<input type="datetime-local" required value={f.datetime} onChange={set('datetime')} /></label>
       <label className="field">{compact ? t('search.passengers') : `${t('calc.adults')} (${t('calc.adultsHint', { from: 13 })})`} *<input type="number" min="1" max="50" required value={f.adult} onChange={set('adult')} /></label>
       {!compact && <>
-        <label className="field">{t('calc.children')} ({t('calc.childrenHint', { from: 5, to: 12, pct: 50 })})<input type="number" min="0" max="50" value={f.child} onChange={set('child')} /></label>
+        <label className="field">{t('calc.children')} ({t('calc.infantsHint', { from: 5, to: 12 })})<input type="number" min="0" max="50" value={f.child} onChange={set('child')} /></label>
         <label className="field">{t('calc.infants')} ({t('calc.infantsFree', { from: 1, to: 4 })})<input type="number" min="0" max="50" value={f.infant} onChange={set('infant')} /></label>
         <label className="field">{t('transfer.luggage')}<input type="number" min="0" max="60" value={f.luggage} onChange={set('luggage')} /></label>
         {isAirport && <label className="field">{t('transfer.flight')}<input value={f.flightNumber} onChange={set('flightNumber')} placeholder="TU 123" aria-describedby="fh" /><small id="fh" style={{ fontWeight: 400 }}>{t('transfer.flightHint')}</small></label>}

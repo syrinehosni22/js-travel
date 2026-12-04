@@ -1,7 +1,7 @@
 import { Settings, Excursion } from '../models/index.js';
 
-/** Politique enfants appliquée à toutes les excursions : 1–4 ans gratuit, 5–12 ans −50 % */
-export const CHILD_POLICY = { childDiscount: 0.5, infantDiscount: 1, childAges: [5, 12], infantAges: [1, 4] };
+/** Politique enfants de toutes les excursions : 1–4 ans gratuit, 5 ans et plus plein tarif */
+export const CHILD_POLICY = { childDiscount: 0, infantDiscount: 1, childAges: [5, 12], infantAges: [1, 4] };
 
 const UPDATES = [
   {
@@ -10,6 +10,14 @@ const UPDATES = [
       const set = Object.fromEntries(Object.entries(CHILD_POLICY).map(([k, v]) => [`pricing.${k}`, v]));
       const r = await Excursion.updateMany({}, { $set: set });
       return `${r.modifiedCount} excursion(s) : 1–4 ans gratuit, 5–12 ans −50 %`;
+    },
+  },
+  {
+    // Réduction enfant annulée : les 5 ans et plus paient le plein tarif ; les 1–4 ans restent gratuits
+    id: 'child-full-price-2026-12',
+    async run() {
+      const r = await Excursion.updateMany({}, { $set: { 'pricing.childDiscount': 0 } });
+      return `${r.modifiedCount} excursion(s) : enfants 5 ans et plus au plein tarif`;
     },
   },
 ];
