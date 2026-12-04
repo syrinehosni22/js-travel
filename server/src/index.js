@@ -1,5 +1,6 @@
 import express from 'express';
 import { fixSavedTexts } from './services/textFixes.js';
+import { runOneTimeUpdates } from './services/oneTimeUpdates.js';
 import mongoose from 'mongoose';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -47,6 +48,7 @@ async function main() {
   await repairExcursionSlugs().catch((e) => console.error('[slugs]', e.message));
   // Fautes corrigées aussi dans les textes déjà enregistrés (ex. « seule ou en groupe » → « seul ou en groupe »)
   await fixSavedTexts().catch((e) => console.error('[textes]', e.message));
+  await runOneTimeUpdates().catch((e) => console.error('[mise à jour]', e.message));
   app.listen(config.port, () => console.log(`[api] http://localhost:${config.port}`));
   startJobs();
   refreshRates();

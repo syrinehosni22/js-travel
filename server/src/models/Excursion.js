@@ -12,10 +12,11 @@ const SeasonPrice = new mongoose.Schema({
 const PricingSchema = new mongoose.Schema({
   mode: { type: String, enum: ['per_person', 'minimum', 'per_count', 'per_vehicle', 'group_flat', 'quote'], default: 'minimum' },
   seasons: { low: SeasonPrice, mid: SeasonPrice, high: SeasonPrice },
-  childDiscount: { type: Number, default: 0 },
-  infantDiscount: { type: Number, default: 0 },
-  childAges: { type: [Number], default: [4, 11] },
-  infantAges: { type: [Number], default: [0, 3] },
+  // Politique enfants par défaut : 1–4 ans gratuit, 5–12 ans −50 %
+  childDiscount: { type: Number, default: 0.5 },
+  infantDiscount: { type: Number, default: 1 },
+  childAges: { type: [Number], default: [5, 12] },
+  infantAges: { type: [Number], default: [1, 4] },
   vehicle: { capacity: { type: Number, default: 8 }, price: Number },
   flat: { upTo: Number, price: Number, extraPerPerson: Number },
   maxGroup: { type: Number, default: 8 },
