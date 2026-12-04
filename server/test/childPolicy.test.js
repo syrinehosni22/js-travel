@@ -25,3 +25,13 @@ test('transferts : prix du véhicule réduit selon les enfants', async () => {
   const [adults] = computeTransferQuotes(cfg, { fromZone: 'a', toZone: 'b', datetime: '2026-12-10T12:00', passengers: { adult: 3 } });
   assert.equal(adults.totalEur, 40);
 });
+
+test('petits enfants : jamais comptés comme personne (véhicule, tranche, groupe)', async () => {
+  const { computeTransferQuotes, computeExcursionPrice } = await import('../src/lib/pricing.js');
+  const cfg = { grid: [{ fromZone: 'a', toZone: 'b', vehicle: 'sedan', price: 40 }, { fromZone: 'a', toZone: 'b', vehicle: 'van', price: 60 }],
+    vehicles: [{ key: 'sedan', maxPassengers: 4 }, { key: 'van', minPassengers: 5, maxPassengers: 8 }] };
+  const q = computeTransferQuotes(cfg, { fromZone: 'a', toZone: 'b', datetime: '2026-12-10T12:00', passengers: { adult: 4, infant: 2 } });
+  assert.deepEqual(q.map((x) => [x.vehicle, x.totalEur]), [['sedan', 40]]);   // 4 personnes, pas 6
+  const veh = { pricing: { mode: 'per_vehicle', vehicle: { capacity: 4 }, seasons: { mid: { vehicle: 100 }, low: { vehicle: 100 }, high: { vehicle: 100 } } } };
+  assert.equal(computeExcursionPrice(veh, { date: '2026-12-10', participants: { adult: 4, infant: 1 } }).totalEur, 100);   // 1 véhicule
+});

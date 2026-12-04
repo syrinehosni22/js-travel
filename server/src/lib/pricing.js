@@ -174,13 +174,14 @@ export function computeExcursionPrice(excursion, booking, ctx = {}) {
   const pr = excursion.pricing || {};
   const p = booking.participants || {};
   const adult = +p.adult || 0, child = +p.child || 0, infant = +p.infant || 0;
-  const n = adult + child + infant;
-  const payers = adult + child;
+  // Les petits enfants (1–4 ans) ne comptent pas comme personne dans les calculs (paliers, véhicules, capacité)
+  const n = adult + child;
+  const payers = n;
   const season = seasonFor(booking.date, ctx.calendar);
   const s = (pr.seasons && (pr.seasons[season] || pr.seasons.mid)) || {};
   const lines = [];
   const result = {
-    season, participants: n, payers, lines,
+    season, participants: n + infant, payers, lines,
     quote: false, overCapacity: false, belowThreshold: false, missing: 0, threshold: null,
     currency: ctx.currency || 'EUR',
   };
@@ -396,7 +397,8 @@ export function transferChildShare(p = {}, policy = TRANSFER_CHILD_POLICY) {
 }
 
 export function computeTransferQuotes({ grid = [], vehicles = [], supplements = {}, returnDiscount = 0, groups = {}, childPolicy = TRANSFER_CHILD_POLICY }, request, ctx = {}) {
-  const pax = (request.passengers?.adult || 0) + (request.passengers?.child || 0) + (request.passengers?.infant || 0);
+  // Les petits enfants (1–4 ans) ne comptent pas comme passager dans les calculs (véhicule, tranche, prix)
+  const pax = (+request.passengers?.adult || 0) + (+request.passengers?.child || 0);
   const share = transferChildShare(request.passengers, childPolicy || TRANSFER_CHILD_POLICY);
   // Groupes : au-delà de « onRequestAbove » passagers (20 par défaut), prix sur demande ; maximum « maxPassengers » (50)
   const above = groups.onRequestAbove ?? 20;
