@@ -81,10 +81,10 @@ test('per_count : prix par personne selon la taille du groupe', () => {
   assert.equal(computeExcursionPrice(byCount, { participants: { adult: 5 } }).totalEur, 275);
   assert.equal(computeExcursionPrice(byCount, { participants: { adult: 6 } }).perPerson, 50);
 });
-test('per_count : enfants et bébés avec réduction, comptés dans la taille du groupe', () => {
+test('per_count : enfants avec réduction ; petits enfants non comptés dans la taille du groupe', () => {
   const r = computeExcursionPrice(byCount, { participants: { adult: 2, child: 1, infant: 1 } });
-  assert.equal(r.unitReducedPrice, 55);        // groupe de 4
-  assert.equal(r.totalEur, 55 * 2 + 27.5 + 0);
+  assert.equal(r.unitReducedPrice, computeExcursionPrice(byCount, { participants: { adult: 3 } }).unitReducedPrice);   // groupe de 3, pas 4
+  assert.equal(r.participants, 4);
 });
 test('per_count : capacité = dernier nombre, au-delà devis ; palier suivant', () => {
   assert.equal(capacityOf(byCount), 6);

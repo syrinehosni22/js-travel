@@ -75,7 +75,7 @@ export default function PriceCalculator({ excursion }) {
     calendar: settings?.calendar, discount: promo ? { rate: promo, source: 'promo' } : undefined, lang,
   }), [excursion, JSON.stringify(booking), settings, promo, lang]); // eslint-disable-line
 
-  const total = p.adult + p.child + p.infant;
+  const total = p.adult + p.child;   // les petits enfants ne comptent pas comme personne
   const toggle = (k) => setOptions((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]));
   const item = { type: 'excursion', excursion: excursion.id, title: excursion.title, slug: excursion.slug, image: excursion.image?.url, date, participants: p, zone, guideLang, options, estimateEur: price.totalEur };
   const canBook = date && avail?.available && !price.quote && !price.error;

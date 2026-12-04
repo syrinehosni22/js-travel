@@ -52,7 +52,7 @@ export default function Transfers() {
   // Véhicule « sur demande » (ex. VIP) : demande de devis par WhatsApp, sinon page contact
   function quoteRequest(q) {
     const f = search || {};
-    const n = (+f.adult || 0) + (+f.child || 0) + (+f.infant || 0);
+    const n = (+f.adult || 0) + (+f.child || 0);   // petits enfants non comptés
     const text = t('transfer.quoteMsg', { vehicle: q.label, from: f.from?.name || '', to: f.to?.name || '', date: (f.datetime || '').replace('T', ' '), n });
     return waLink(settings?.contact?.whatsapp, text);
   }
