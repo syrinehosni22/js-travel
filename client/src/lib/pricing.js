@@ -385,16 +385,14 @@ export const TRANSFER_CHILD_POLICY = { childDiscount: 0.5, infantDiscount: 1 };
 
 /**
  * Part du prix du véhicule réellement payée : chaque adulte paie une part, chaque enfant (5–12 ans)
- * une demi-part, chaque petit enfant (1–4 ans) rien. Ex. 2 adultes + 1 enfant + 1 petit → 2,5 / 4.
- * Sans adulte, pas de réduction.
+ * une demi-part. Les petits enfants (1–4 ans) ne comptent pas : ils ajoutent 0 et ne changent pas la part des autres.
+ * Ex. 2 adultes + 1 enfant (+ 1 petit) → 2,5 / 3. Sans adulte, pas de réduction.
  */
 export function transferChildShare(p = {}, policy = TRANSFER_CHILD_POLICY) {
-  const a = +p.adult || 0, c = +p.child || 0, i = +p.infant || 0;
-  const n = a + c + i;
-  if (!a || !n) return 1;
+  const a = +p.adult || 0, c = +p.child || 0;
+  if (!a) return 1;
   const cd = Math.min(1, Math.max(0, policy.childDiscount ?? 0.5));
-  const id = Math.min(1, Math.max(0, policy.infantDiscount ?? 1));
-  return (a + c * (1 - cd) + i * (1 - id)) / n;
+  return (a + c * (1 - cd)) / (a + c);
 }
 
 export function computeTransferQuotes({ grid = [], vehicles = [], supplements = {}, returnDiscount = 0, groups = {}, childPolicy = TRANSFER_CHILD_POLICY }, request, ctx = {}) {
