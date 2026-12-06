@@ -7,6 +7,7 @@ import { path, placeName } from '../i18n.js';
 import { Seo, ErrorBox, PriceLines } from '../components/ui.jsx';
 import { CartLine, PromoBox } from './Cart.jsx';
 import CountryPhone from '../components/CountryPhone.jsx';
+import { rememberPurchase } from '../lib/metaPixel.js';
 
 /** Recalcule le prix d'une excursion du panier avec le guide et la ville de l'hôtel (prix confirmé par l'API). */
 function useQuotes(cart, { guides, city, promoCode, partnerCode }) {
@@ -67,6 +68,7 @@ export default function Checkout() {
         website: f.website,
         captchaToken: window.turnstile?.getResponse?.(),
       });
+      rememberPurchase(r);   // event_id Meta pour le « Purchase » de la page de confirmation
       clearCart();
       nav(`${path(lang, 'booking', r.ref)}?token=${r.token}&new=1`);
     } catch (err) { setError(err); setSending(false); }
