@@ -51,3 +51,27 @@ test('sendMetaEvent : rien sans jeton, appel Graph avec jeton', async () => {
     assert.deepEqual(e.custom_data, { value: 10, currency: 'EUR' });
   } finally { globalThis.fetch = orig; delete process.env.META_CAPI_TOKEN; delete process.env.META_PIXEL_ID; }
 });
+
+test('POST /api/meta/event : relayé seulement avec consentement', async () => {
+  const express = (await import('express')).default;
+  const { default: routes } = await import('../src/routes/public.js');
+  const app = express(); app.use(express.json()); app.use('/api', routes);
+  app.use((err, _req, res, _next) => res.status(400).json({ error: err.message }));
+  const srv = app.listen(0); const port = srv.address().port;
+  process.env.META_CAPI_TOKEN = 'tok';
+  const sent = [];
+  const orig = globalThis.fetch;
+  const post = (cookie, body) => orig(`http://127.0.0.1:${port}/api/meta/event`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(body) });
+  globalThis.fetch = async (url, opts) => { if (String(url).includes('graph.facebook.com')) { sent.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({}) }; } return orig(url, opts); };
+  try {
+    const ev = { eventName: 'ViewContent', eventId: 'viewcontent_1', customData: { content_ids: ['a1'], value: 45, currency: 'EUR', evil: 'x' } };
+    assert.equal((await post('consent=denied', ev)).status, 204);
+    assert.equal((await post('consent=granted; _fbp=fb.1.1.9', ev)).status, 202);
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].data[0].event_id, 'viewcontent_1');
+    assert.deepEqual(sent[0].data[0].custom_data, { content_ids: ['a1'], value: 45, currency: 'EUR' });
+    assert.equal(sent[0].data[0].user_data.fbp, 'fb.1.1.9');
+    assert.equal((await post('consent=granted', { ...ev, eventName: 'Hack' })).status, 400);
+  } finally { globalThis.fetch = orig; srv.close(); delete process.env.META_CAPI_TOKEN; }
+});

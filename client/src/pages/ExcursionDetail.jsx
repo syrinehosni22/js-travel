@@ -12,6 +12,8 @@ import { parseVideo } from '../components/About.jsx';
 import { allVideos } from '../lib/videos.js';
 import Reviews, { Stars } from '../components/Reviews.jsx';
 import { waLink } from '../whatsapp.js';
+import { track } from '../lib/metaTrack.js';
+import { fromPrice } from '../lib/pricing.js';
 
 const PH = ['#C7D8EA', '#EAD3B2', '#BFE0DD', '#D7D9B8', '#E3C9AE'];
 
@@ -132,6 +134,11 @@ export default function ExcursionDetail() {
 
   // Ancien slug ou slug d'une autre langue : redirection vers l'URL de la langue courante
   useEffect(() => { if (e?.redirect) nav(path(lang, 'excursions', e.redirect), { replace: true }); }, [e, lang, nav]);
+  // Meta « ViewContent » une fois les données chargées
+  useEffect(() => {
+    if (!e || e.redirect || !e.id) return;
+    track('ViewContent', { content_ids: [e.id], content_name: e.title, content_type: 'product', value: e.from?.amount ?? fromPrice(e, 'mid')?.amount, currency: 'EUR' });
+  }, [e?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <Loading />;
   if (error?.status === 404) return <NotFound />;

@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { useApp } from '../context.jsx';
 import { path } from '../i18n.js';
 import { Seo, Media } from '../components/ui.jsx';
+import { track } from '../lib/metaTrack.js';
 
 export function CartLine({ item, onRemove }) {
   const { t } = useTranslation();
@@ -71,7 +72,7 @@ export default function Cart() {
             <PromoBox />
             <div className="row" style={{ justifyContent: 'space-between' }}><strong>{t('cart.total')}</strong><strong className="price">{money(total, 2)}<small className="ttc"> {t('price.ttc')}</small></strong></div>
             <small className="muted">{t('price.payOnSite')} · {t('cart.finalNote')}</small>
-            <Link to={path(lang, 'checkout')} className="btn btn--primary btn--lg">{t('cart.checkout')}</Link>
+            <Link to={path(lang, 'checkout')} className="btn btn--primary btn--lg" onClick={() => track('InitiateCheckout', { value: total, currency: 'EUR', num_items: cart.length })}>{t('cart.checkout')}</Link>
           </aside>
         )}
       </div>

@@ -13,7 +13,7 @@ import { voucherPdf } from '../services/voucher.js';
 import { antiSpam } from '../middleware.js';
 import { LANGS, config, CURRENCIES } from '../config.js';
 import { normalizePhone } from '../lib/dial.js';
-import { hasConsent, visitorInfo, trackPurchase, bookingEventId } from '../services/metaCapi.js';
+import { hasConsent, visitorInfo, trackPurchase, bookingEventId, sendMetaEvent } from '../services/metaCapi.js';
 
 const r = Router();
 const lang = (req) => (LANGS.includes(req.query.lang) ? req.query.lang : 'en');
@@ -346,6 +346,31 @@ r.get('/bookings/:ref/calendar.ics', async (req, res) => {
 });
 
 /* ---------- Contact (§2) ---------- */
+/**
+ * Meta API Conversions : événement envoyé par le navigateur (track() de metaTrack.js), relayé au serveur
+ * avec le même event_id que le Pixel. Seulement si le visiteur a accepté les cookies.
+ */
+const META_EVENTS = ['ViewContent', 'Contact', 'InitiateCheckout', 'Lead', 'AddToCart', 'Search', 'Schedule'];
+const metaLimiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false });
+r.post('/meta/event', metaLimiter, async (req, res) => {
+  const d = z.object({
+    eventName: z.enum(META_EVENTS),
+    eventId: z.string().min(4).max(100),
+    sourceUrl: z.string().max(1000).optional(),
+    customData: z.object({
+      value: z.number().nonnegative().optional(), currency: z.string().length(3).optional(),
+      content_ids: z.array(z.union([z.string(), z.number()]).transform(String)).max(50).optional(),
+      content_name: z.string().max(200).optional(), content_type: z.string().max(30).optional(),
+      num_items: z.number().int().nonnegative().optional(),
+    }).strip().default({}),
+  }).parse(req.body);
+  if (!hasConsent(req)) return res.status(204).end();
+  const sameSite = d.sourceUrl && d.sourceUrl.startsWith(config.siteUrl) ? d.sourceUrl : undefined;
+  sendMetaEvent({ req, eventName: d.eventName, eventId: d.eventId, sourceUrl: sameSite, customData: d.customData })
+    .then((r) => { if (!r.ok && !r.skipped) console.error('[meta capi]', d.eventName, r.error); });
+  res.status(202).json({ ok: true });
+});
+
 r.post('/contact', formLimiter, antiSpam, async (req, res) => {
   const m = z.object({ name: z.string().min(2), email: z.string().email(), country: z.string().max(2).optional(), phone: z.string().optional(), subject: z.string().min(2), message: z.string().min(5).max(5000), consent: z.literal(true), lang: z.string().optional() }).parse(req.body);
   if (m.phone) m.phone = normalizePhone(m.phone, m.country);
