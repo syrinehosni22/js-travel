@@ -7,7 +7,7 @@ import { path, placeName } from '../i18n.js';
 import { Seo, ErrorBox, PriceLines } from '../components/ui.jsx';
 import { CartLine, PromoBox } from './Cart.jsx';
 import CountryPhone from '../components/CountryPhone.jsx';
-import { rememberPurchase } from '../lib/metaPixel.js';
+import { rememberPurchase } from '../lib/metaTrack.js';
 
 /** Recalcule le prix d'une excursion du panier avec le guide et la ville de l'hôtel (prix confirmé par l'API). */
 function useQuotes(cart, { guides, city, promoCode, partnerCode }) {

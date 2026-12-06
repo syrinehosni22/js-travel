@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { trackPurchaseOnce } from '../lib/metaPixel.js';
+import { trackPurchaseOnce } from '../lib/metaTrack.js';
 import { useTranslation } from 'react-i18next';
 import { api, API_URL } from '../api.js';
 import { useApp, useFetch } from '../context.jsx';

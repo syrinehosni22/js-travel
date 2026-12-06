@@ -9,7 +9,7 @@ import { waLink } from '../whatsapp.js';
 import { telHref, mailHref } from '../lib/contact.js';
 import { SiteReviewDialog, openSiteReview } from './SiteReviews.jsx';
 import { SOCIAL_NAMES } from '../social.js';
-import { setConsentCookie } from '../lib/metaPixel.js';
+import { setConsent, getConsent, listenWhatsAppClicks } from '../lib/metaTrack.js';
 
 function Header() {
   const { t } = useTranslation();
@@ -123,11 +123,11 @@ function Footer() {
 /** Bannière cookies conforme Consent Mode v2 : GTM ne mesure qu'après accord */
 function CookieBanner() {
   const { t } = useTranslation();
-  const [choice, setChoice] = useState(() => { try { return localStorage.getItem('consent'); } catch { return null; } });
-  // Cookie « consent » aussi pour le serveur (API Conversions Meta), y compris pour un choix fait avant cette version
-  useEffect(() => { if (choice) setConsentCookie(choice); if (choice === 'granted') grant(); }, []); // eslint-disable-line
+  const [choice, setChoice] = useState(getConsent);
+  // Choix déjà fait : restoreConsent() (main.jsx) a remis le cookie et le Pixel ; ici on charge GTM
+  useEffect(() => { if (choice === 'granted') grant(); }, []); // eslint-disable-line
   function grant() {
-    window.fbq?.('consent', 'grant'); // débloque le Meta Pixel (envoie le PageView mis en attente)
+    // Meta Pixel débloqué par setConsent / restoreConsent (metaTrack.js)
     window.gtag?.('consent', 'update', { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' });
     const id = import.meta.env.VITE_GTM_ID;
     if (id && !document.getElementById('gtm')) {
@@ -137,7 +137,8 @@ function CookieBanner() {
       document.head.appendChild(s);
     }
   }
-  const decide = (v) => { try { localStorage.setItem('consent', v); } catch {} setConsentCookie(v); setChoice(v); if (v === 'granted') grant(); };
+  // localStorage + cookie « consent » (lu par le serveur) + Pixel
+  const decide = (v) => { setConsent(v === 'granted'); setChoice(v); if (v === 'granted') grant(); };
   if (choice) return null;
   return (
     <div className="cookie" role="dialog" aria-label={t('common.cookies')}>
@@ -154,6 +155,8 @@ export default function Layout({ children }) {
   const [showTop, setShowTop] = useState(false);
   const loc = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  // Meta « Contact » à chaque clic sur un bouton WhatsApp de l'agence (tous les boutons du site)
+  useEffect(() => listenWhatsAppClicks(), []);
   // Meta Pixel : un PageView à chaque changement de page (le 1er est déjà envoyé par index.html)
   const firstView = useRef(true);
   useEffect(() => {

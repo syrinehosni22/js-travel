@@ -8,6 +8,7 @@ import { Seo, ErrorBox, Media, Icon } from '../components/ui.jsx';
 import { telHref, mailHref } from '../lib/contact.js';
 import CountryPhone from '../components/CountryPhone.jsx';
 import { waLink } from '../whatsapp.js';
+import { track } from '../lib/metaTrack.js';
 
 /** Contact (§2) et demande « Sur mesure » / devis (§3.1 mode « sur devis ») */
 export default function Contact({ custom }) {
@@ -33,7 +34,11 @@ export default function Contact({ custom }) {
   async function submit(e) {
     e.preventDefault();
     setState({ sending: true });
-    try { await api.post('/contact', { ...f, lang }); setState({ sent: true }); }
+    try {
+      await api.post('/contact', { ...f, lang });
+      setState({ sent: true });
+      track('Lead', { content_name: custom ? 'tailor-made' : 'contact' });   // Meta « Lead »
+    }
     catch (error) { setState({ error }); }
   }
   const title = custom ? t('custom.title') : t('contact.title');

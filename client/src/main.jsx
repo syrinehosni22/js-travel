@@ -6,6 +6,7 @@ import './i18n.js';
 import './styles.css';
 import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import { restoreConsent } from './lib/metaTrack.js';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -18,3 +19,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </HelmetProvider>
   </React.StrictMode>,
 );
+
+// Meta : réapplique le choix cookies déjà fait (cookie « consent » pour le serveur + Pixel)
+restoreConsent();
