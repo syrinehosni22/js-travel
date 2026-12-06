@@ -13,6 +13,7 @@ import { voucherPdf } from '../services/voucher.js';
 import { antiSpam } from '../middleware.js';
 import { LANGS, config, CURRENCIES } from '../config.js';
 import { normalizePhone } from '../lib/dial.js';
+import { hasConsent, visitorInfo, trackPurchase, bookingEventId } from '../services/metaCapi.js';
 
 const r = Router();
 const lang = (req) => (LANGS.includes(req.query.lang) ? req.query.lang : 'en');
@@ -282,9 +283,14 @@ r.post('/bookings', formLimiter, antiSpam, async (req, res) => {
   const body = bookingSchema.parse(req.body);
   // Numéro enregistré au format international, d'après le pays choisi (« nationalité »)
   body.customer.phone = normalizePhone(body.customer.phone, body.customer.nationality);
-  const booking = await createBooking({ ...body, ip: req.ip });
+  // Meta : consentement enregistré au checkout, avec IP, user-agent et cookies _fbp/_fbc
+  const consent = hasConsent(req);
+  const booking = await createBooking({ ...body, ip: req.ip, meta: { consent, ...(consent && visitorInfo(req)) } });
   notifyBookingCreated(booking).catch((e) => console.error(e));
-  res.status(201).json({ ref: booking.ref, token: booking.token, status: booking.status, totalEur: booking.totalEur, totalDisplay: booking.totalDisplay, currency: booking.currency });
+  // Confirmation immédiate : « Purchase » envoyé tout de suite (sinon quand l'équipe confirme)
+  if (booking.status === 'confirmed') trackPurchase(booking).catch(console.error);
+  res.status(201).json({ ref: booking.ref, token: booking.token, status: booking.status, totalEur: booking.totalEur, totalDisplay: booking.totalDisplay, currency: booking.currency,
+    metaEventId: bookingEventId(booking), metaContentIds: booking.items.map((i) => String(i.excursion || i.transfer?.vehicle || i.type)) });
 });
 
 async function customerBooking(req) {

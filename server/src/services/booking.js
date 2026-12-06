@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { computeExcursionPrice, computeTransferQuotes, discountRate, round2 } from '../lib/pricing.js';
 import { Booking, Excursion, Promo, Partner, TransferConfig, Location, Customer } from '../models/index.js';
 import { getSettings, rateFor } from './settings.js';
@@ -109,7 +110,7 @@ export async function transferQuotes(request, { promoCode, currency = 'EUR' } = 
  * Crée une réservation à partir du panier. Chaque ligne est re-tarifée côté serveur ;
  * le total envoyé par le navigateur n'est jamais utilisé.
  */
-export async function createBooking({ items, customer, promoCode, partnerCode, currency = 'EUR', lang = 'en', consent, ip }) {
+export async function createBooking({ items, customer, promoCode, partnerCode, currency = 'EUR', lang = 'en', consent, ip, meta }) {
   if (!Array.isArray(items) || items.length === 0) throw new HttpError(400, 'EMPTY_CART');
   if (!consent?.cancellation) throw new HttpError(400, 'CONSENT_REQUIRED');
 
@@ -158,7 +159,11 @@ export async function createBooking({ items, customer, promoCode, partnerCode, c
 
   totalEur = round2(totalEur);
   const discount = await resolveDiscount({ promoCode, partnerCode });
+  const _id = new mongoose.Types.ObjectId();
   const booking = await Booking.create({
+    _id,
+    // Meta : consentement + IP, navigateur, cookies _fbp/_fbc (le « Purchase » part à la confirmation, parfois plus tard)
+    meta: meta ? { ...meta, eventId: `order_${_id}` } : undefined,
     items: out, customer, lang, currency, rate,
     totalEur, totalDisplay: round2(totalEur * rate),
     promoCode: discount.code, partner: discount.partnerId,

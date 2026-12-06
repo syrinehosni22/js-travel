@@ -59,6 +59,13 @@ const BookingSchema = new mongoose.Schema({
   partner: { type: mongoose.Schema.Types.ObjectId, ref: 'Partner' },
   channel: { type: String, default: 'web' },  // web | whatsapp | phone | partner
   consent: { terms: Boolean, cancellation: Boolean, at: Date, ip: String },
+  /** Meta (Pixel + API Conversions) : infos du visiteur gardées au checkout, pour l'envoi du « Purchase » à la confirmation */
+  meta: {
+    consent: Boolean,          // cookies acceptés au moment de réserver
+    eventId: String,           // même event_id côté navigateur et serveur (déduplication)
+    ip: String, ua: String, fbp: String, fbc: String, sourceUrl: String,
+    purchaseSentAt: Date, error: String,
+  },
   firstServiceDate: { type: String, index: true },
   reminderSent: Boolean,
   reviewRequested: Boolean,

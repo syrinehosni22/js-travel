@@ -11,6 +11,10 @@ import { HttpError } from '../services/booking.js';
 import { getSettings, clearSettingsCache, refreshRates } from '../services/settings.js';
 import { driversFor } from '../services/drivers.js';
 import { bookingChanges } from '../services/history.js';
+import { trackPurchase } from '../services/metaCapi.js';
+
+/** Statuts qui valent une vente pour Meta : « Purchase » envoyé au premier d'entre eux */
+const PURCHASE_STATUSES = ['confirmed', 'paid_on_site', 'completed'];
 import { notifyStatus, sendDriverRoadmap, roadmapText, notifyAdminWhatsApp, bookingText, sendMail, sendWhatsApp, notificationStatus, teamEmail } from '../services/notify.js';
 import { slugify, seoErrors, seoOverview, seoScore } from '../services/seo.js';
 import { followsTitle, firstFreeSlug } from '../lib/slugs.js';
@@ -201,6 +205,7 @@ r.patch('/bookings/:id', allow('manager'), async (req, res) => {
   const changes = bookingChanges(before, b.toObject(), names);
   b.history.push({ by: req.user.name || req.user.email, action: body.status && body.status !== prevStatus ? `statut : ${body.status}` : priceNotes.length ? 'prix modifié' : 'modifiée', note: [body.note, ...changes, ...priceNotes].filter(Boolean).join(' · ') || undefined });
   await b.save();
+  if (PURCHASE_STATUSES.includes(b.status)) trackPurchase(b).catch(console.error);   // Meta « Purchase » (une seule fois)
   await audit(req, 'update', 'booking', b._id, { status: before.status }, { status: b.status, changes });
   if (body.status && body.status !== prevStatus && ['confirmed', 'cancelled'].includes(body.status)) notifyStatus(b, body.status).catch(console.error);
   // Le chauffeur est une information interne : le client n'est pas prévenu d'un changement de chauffeur
@@ -244,6 +249,7 @@ r.post('/bookings/bulk', allow('manager'), async (req, res) => {
     b.history.push({ by: req.user.name || req.user.email, action: `statut : ${status}`, note: 'action groupée' });
     await b.save();
     if (['confirmed', 'cancelled'].includes(status)) notifyStatus(b, status).catch(console.error);
+    if (PURCHASE_STATUSES.includes(status)) trackPurchase(b).catch(console.error);
   }
   await audit(req, 'bulk_status', 'booking', ids.join(','), null, { status });
   res.json({ updated: list.length });

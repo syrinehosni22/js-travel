@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { trackPurchaseOnce } from '../lib/metaPixel.js';
 import { useTranslation } from 'react-i18next';
 import { api, API_URL } from '../api.js';
 import { useApp, useFetch } from '../context.jsx';
@@ -13,6 +15,8 @@ export default function BookingView() {
   const isNew = params.get('new') === '1';
   const { lang, money } = useApp();
   const { data: b, loading, error } = useFetch(() => api.get(`/bookings/${ref}?token=${token}`), [ref, token]);
+  // Meta Pixel : « Purchase » avec le même event_id que l'API Conversions (dédupliqué par Meta)
+  useEffect(() => { if (isNew) trackPurchaseOnce(ref); }, [isNew, ref]);
 
   async function cancel() {
     if (!window.confirm(t('confirm.cancelConfirm'))) return;

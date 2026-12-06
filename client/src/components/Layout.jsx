@@ -9,6 +9,7 @@ import { waLink } from '../whatsapp.js';
 import { telHref, mailHref } from '../lib/contact.js';
 import { SiteReviewDialog, openSiteReview } from './SiteReviews.jsx';
 import { SOCIAL_NAMES } from '../social.js';
+import { setConsentCookie } from '../lib/metaPixel.js';
 
 function Header() {
   const { t } = useTranslation();
@@ -123,7 +124,8 @@ function Footer() {
 function CookieBanner() {
   const { t } = useTranslation();
   const [choice, setChoice] = useState(() => { try { return localStorage.getItem('consent'); } catch { return null; } });
-  useEffect(() => { if (choice === 'granted') grant(); }, []); // eslint-disable-line
+  // Cookie « consent » aussi pour le serveur (API Conversions Meta), y compris pour un choix fait avant cette version
+  useEffect(() => { if (choice) setConsentCookie(choice); if (choice === 'granted') grant(); }, []); // eslint-disable-line
   function grant() {
     window.fbq?.('consent', 'grant'); // débloque le Meta Pixel (envoie le PageView mis en attente)
     window.gtag?.('consent', 'update', { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' });
@@ -135,7 +137,7 @@ function CookieBanner() {
       document.head.appendChild(s);
     }
   }
-  const decide = (v) => { try { localStorage.setItem('consent', v); } catch {} setChoice(v); if (v === 'granted') grant(); };
+  const decide = (v) => { try { localStorage.setItem('consent', v); } catch {} setConsentCookie(v); setChoice(v); if (v === 'granted') grant(); };
   if (choice) return null;
   return (
     <div className="cookie" role="dialog" aria-label={t('common.cookies')}>
