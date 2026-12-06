@@ -87,6 +87,8 @@ export const Settings = mongoose.model('Settings', new mongoose.Schema({
     teamByWhatsapp: { type: Boolean, default: true },   // équipe prévenue par WhatsApp à chaque réservation
     adminEmail: String,         // e-mail(s) de l'équipe pour chaque réservation, séparés par des virgules (sinon TEAM_EMAIL)
     callmebotKey: String,       // clé CallMeBot, si l'API WhatsApp Business n'est pas configurée
+    /** E-mail séparé à l'équipe pour chaque type d'événement (absent = activé) */
+    emailEvents: { clientUpdate: Boolean, clientCancel: Boolean, teamUpdate: Boolean, deleted: Boolean, contact: Boolean, review: Boolean, waitlist: Boolean },
   },        // mots-clés de tout le site, par langue (séparés par des virgules)
   /** Contenu modifiable de la page d'accueil (vide = textes et photos par défaut du site) */
   home: {

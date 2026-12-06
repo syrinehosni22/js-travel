@@ -197,6 +197,40 @@ function summary(b, drivers = new Map()) {
   return `<table style="width:100%;border-collapse:collapse">${rows}<tr><td style="padding-top:10px;font-weight:bold">${t(L, 'total')}</td><td style="text-align:right;font-weight:bold">${formatMoney(b.totalEur, 'EUR', L)} ${t(L, 'ttc')}</td></tr></table>`;
 }
 
+/** Types d'événements qui envoient chacun leur propre e-mail à l'équipe */
+export const TEAM_EVENTS = ['clientUpdate', 'clientCancel', 'teamUpdate', 'deleted', 'contact', 'review', 'waitlist'];
+
+const escHtml = (x) => String(x ?? '').replace(/[<>&]/g, (ch) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[ch]);
+/** Heure de Tunis, ajoutée à l'objet : chaque e-mail a un objet différent et Gmail ne les regroupe pas */
+const stamp = () => new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+/**
+ * Un e-mail séparé à l'équipe pour un événement (`kind` ∈ TEAM_EVENTS).
+ * Désactivable type par type dans Admin → Paramètres. Renvoie { ok, error, to } ou null si désactivé.
+ */
+export async function teamEventEmail(kind, { subject, title, lines = [], html = '', booking } = {}) {
+  const s = await getSettings();
+  const n = s.notifications || {};
+  if (n.teamByEmail === false || n.emailEvents?.[kind] === false) return null;
+  const to = await teamEmail();
+  const list = lines.filter(Boolean).map((x) => `<li>${escHtml(x)}</li>`).join('');
+  const link = booking ? `<p><a href="${config.siteUrl}/admin/bookings?open=${booking._id}">Ouvrir la réservation ${escHtml(booking.ref)} dans l'admin</a></p>` : '';
+  const r = await sendMail({ to, subject: `${subject} · ${stamp()}`, html: layout(title || subject, `${list ? `<ul>${list}</ul>` : ''}${html}${link}`) })
+    .catch((e) => ({ ok: false, error: e.message }));
+  return { ...r, to };
+}
+
+/** E-mail équipe pour un événement de réservation, avec le résultat noté dans l'historique */
+export async function notifyTeamBooking(kind, b, { subject, by, lines = [] }) {
+  const c = b.customer || {};
+  const r = await teamEventEmail(kind, {
+    subject: `${subject} ${b.ref} · ${c.name || ''}`, title: `${subject} ${b.ref}`, booking: b,
+    lines: [`Client : ${c.name || '—'}${c.phone ? ` · ${c.phone}` : ''}${c.email ? ` · ${c.email}` : ''}`, by && `Par : ${by}`, ...lines],
+  });
+  if (r) await logHistory(b._id, { by: 'système', action: 'e-mail équipe', note: sendResult(subject, r) });
+  return r;
+}
+
 export async function notifyBookingCreated(b) {
   const L = b.lang;
   const s = await getSettings();
