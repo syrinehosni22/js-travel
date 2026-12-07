@@ -11,7 +11,7 @@ test('cookies et consentement', () => {
   assert.deepEqual(cookies(r), { consent: 'granted', _fbp: 'fb.1.1.123', _fbc: 'fb.1.1.abc' });
   assert.equal(hasConsent(r), true);
   assert.equal(hasConsent(req({ cookie: 'consent=denied' })), false);
-  assert.equal(hasConsent(req({})), false);
+  assert.equal(hasConsent(req({})), true);   // actif par défaut, sans choix
 });
 
 test('visitorInfo : IP, navigateur, _fbp/_fbc, fbclid de secours', () => {
@@ -65,7 +65,7 @@ test('POST /api/meta/event : relayé seulement avec consentement', async () => {
   globalThis.fetch = async (url, opts) => { if (String(url).includes('graph.facebook.com')) { sent.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({}) }; } return orig(url, opts); };
   try {
     const ev = { eventName: 'ViewContent', eventId: 'viewcontent_1', customData: { content_ids: ['a1'], value: 45, currency: 'EUR', evil: 'x' } };
-    assert.equal((await post('consent=denied', ev)).status, 204);
+    assert.equal((await post('consent=denied', ev)).status, 204);   // « Refuser » respecté
     assert.equal((await post('consent=granted; _fbp=fb.1.1.9', ev)).status, 202);
     await new Promise((r) => setTimeout(r, 50));
     assert.equal(sent.length, 1);

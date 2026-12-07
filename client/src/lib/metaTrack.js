@@ -3,7 +3,7 @@ import { API_URL } from '../api.js';
 /**
  * Suivi Meta : Pixel (navigateur) + API Conversions (serveur), avec le même event_id
  * pour que Meta ne compte chaque événement qu'une fois.
- * Rien n'est mesuré tant que le visiteur n'a pas accepté les cookies.
+ * Suivi actif par défaut, sans attendre la bannière ; arrêté si le visiteur clique « Refuser ».
  */
 const PURCHASE_KEY = 'metaPurchase';
 const CONSENT_KEY = 'consent';
@@ -46,7 +46,7 @@ export function restoreConsent() {
  * Ex. track('ViewContent', { content_ids: [id], value: 45, currency: 'EUR' })
  */
 export function track(eventName, customData = {}) {
-  if (getConsent() !== 'granted') return null;
+  if (getConsent() === 'denied') return null;
   const eventId = newEventId(eventName);
   try { window.fbq?.('track', eventName, customData, { eventID: eventId }); } catch { /* pixel absent */ }
   try {
