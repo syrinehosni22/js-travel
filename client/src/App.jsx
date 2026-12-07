@@ -15,6 +15,7 @@ import Faq from './pages/Faq.jsx';
 import { Blog, BlogPost } from './pages/Blog.jsx';
 import Legal from './pages/Legal.jsx';
 import NotFound from './pages/NotFound.jsx';
+import { legacyTarget } from './lib/legacy.js';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
@@ -28,18 +29,23 @@ function detectLang() {
 
 function LangRoot() {
   const { lang } = useParams();
+  const { pathname, search, hash } = useLocation();
   const ok = LANGS.includes(lang);
+  // Adresse sans préfixe inconnue : page 404 dans la langue du visiteur (et non plus l'accueil)
+  const shown = ok ? lang : detectLang();
   useEffect(() => {
-    if (!ok) return;
-    i18n.changeLanguage(lang);
-    document.documentElement.lang = lang;
+    i18n.changeLanguage(shown);
+    document.documentElement.lang = shown;
     document.documentElement.setAttribute('translate', 'no');
-    try { localStorage.setItem('lang', lang); } catch {}
-  }, [lang, ok]);
-  if (!ok) return <Navigate to={`/${detectLang()}`} replace />;
+    if (ok) try { localStorage.setItem('lang', lang); } catch {}
+  }, [shown, ok, lang]);
+  // Ancienne adresse sans langue (/excursions/x), segment d'une autre langue (/fr/transfers) ou slash final :
+  // redirection vers la même page, jamais vers l'accueil (sinon Google voit des « soft 404 »)
+  const target = legacyTarget(pathname, detectLang());
+  if (target && target !== pathname) return <Navigate to={target + search + hash} replace />;
   return (
-    <AppProvider lang={lang}>
-      <Layout><PageBoundary><PublicRoutes /></PageBoundary></Layout>
+    <AppProvider lang={shown}>
+      <Layout><PageBoundary>{ok ? <PublicRoutes /> : <NotFound />}</PageBoundary></Layout>
     </AppProvider>
   );
 }
