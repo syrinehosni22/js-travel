@@ -32,9 +32,12 @@ export function cookies(req) {
   return out;
 }
 
-/** Le visiteur a accepté les cookies (cookie « consent=granted » posé par la bannière) */
+/**
+ * Suivi Meta autorisé : actif par défaut (sans attendre la bannière), sauf si le visiteur a cliqué « Refuser »
+ * (cookie « consent=denied » posé par la bannière).
+ */
 export function hasConsent(req) {
-  return cookies(req).consent === 'granted';
+  return cookies(req).consent !== 'denied';
 }
 
 /**

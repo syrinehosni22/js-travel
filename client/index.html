@@ -28,9 +28,10 @@
       s.parentNode.insertBefore(t, s)
     }(window, document, 'script',
       'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('consent', 'revoke');            // bloqué tant que le visiteur n'a pas accepté
+    // Pixel actif dès l'arrivée ; arrêté seulement si le visiteur a cliqué « Refuser »
+    try { if (localStorage.getItem('consent') === 'denied') fbq('consent', 'revoke'); } catch (e) {}
     fbq('init', '1689716516146791');
-    fbq('track', 'PageView');            // mis en attente, envoyé après fbq('consent','grant')
+    fbq('track', 'PageView');            // visite
   </script>
   <!-- End Meta Pixel Code -->
 
