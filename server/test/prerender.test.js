@@ -9,7 +9,7 @@ test('langue préférée du visiteur (Accept-Language)', () => {
 });
 
 test('adresses : pages, redirections et 404', () => {
-  assert.deepEqual(resolvePage('/', 'fr'), { redirect: '/fr/' });
+  assert.deepEqual(resolvePage('/', 'fr'), { redirect: '/fr' });
   assert.deepEqual(resolvePage('/contact', 'it'), { redirect: '/it/contatti' });
   assert.deepEqual(resolvePage('/fr/transfers'), { redirect: '/fr/transferts', permanent: true });
   assert.deepEqual(resolvePage('/fr/transferts'), { lang: 'fr', key: 'transfers', slug: undefined });
@@ -36,4 +36,13 @@ test('HTML de la page : langue, titre, description, canonical, hreflang et conte
   assert.ok(!html.includes('Ancien'));
   assert.ok(!html.includes('noindex'));
   assert.ok(renderHtml(tpl, { lang: 'fr', title: 'x', description: 'y', noindex: true }).includes('<meta name="robots" content="noindex"'));
+});
+
+test('accueil : canonical et hreflang sans barre finale, comme le sitemap', async () => {
+  const { renderHtml } = await import('../src/services/prerender.js');
+  const html = renderHtml('<html lang="en"><head><title>x</title><meta name="description" content=""></head><body><div id="root"></div></body></html>',
+    { lang: 'fr', title: 'Accueil', description: 'd', canonical: '/fr', alternates: { en: '/en', fr: '/fr' } }, 'https://jstraveltrip.com');
+  assert.match(html, /<link rel="canonical" href="https:\/\/jstraveltrip\.com\/fr"/);
+  assert.match(html, /hreflang="x-default" href="https:\/\/jstraveltrip\.com\/en"/);
+  assert.doesNotMatch(html, /jstraveltrip\.com\/fr\//);
 });

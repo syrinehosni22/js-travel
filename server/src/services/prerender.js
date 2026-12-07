@@ -144,7 +144,7 @@ export function resolvePage(pathname, acceptLanguage = '') {
   const parts = decodeURIComponent(pathname).split('/').filter(Boolean);
   const [first, seg, ...rest] = parts;
   const keyOf = (l, s) => Object.keys(PATHS[l]).find((k) => PATHS[l][k] === s);
-  if (!first) return { redirect: `/${preferredLang(acceptLanguage)}/` };
+  if (!first) return { redirect: `/${preferredLang(acceptLanguage)}` };
   if (!LANGS.includes(first)) {
     // Ancienne adresse sans langue (ex. /contact, /excursions/carthage) : vers la même page dans la langue du visiteur
     const l = preferredLang(acceptLanguage);
@@ -180,7 +180,7 @@ export async function pageMeta({ lang, key, slug }) {
 
   if (key === 'home') {
     const list = await Excursion.find({ published: true, publishedLangs: lang }).select('slug title').sort({ position: 1 }).limit(30).lean().catch(() => []);
-    return { ...meta, title: home.metaTitle || `${BRAND} — ${T.excursions}`, h1: T.home, text: T.heroText, canonical: page(lang, ''), alternates: Object.fromEntries(LANGS.map((l) => [l, `/${l}/`])),
+    return { ...meta, title: home.metaTitle || `${BRAND} — ${T.excursions}`, h1: T.home, text: T.heroText, canonical: `/${lang}`, alternates: Object.fromEntries(LANGS.map((l) => [l, `/${l}`])),
       links: [...nav, ...list.filter((e) => e.slug?.[lang]).map((e) => ({ href: page(lang, 'excursions', e.slug[lang]), text: e.title?.[lang] || e.title?.en }))] };
   }
   if (key === 'excursions' && !slug) {
@@ -270,6 +270,8 @@ export async function renderPage(req, res, next) {
   if (req.path.startsWith('/admin')) return res.set('X-Robots-Tag', 'noindex').type('html').send(tpl);
   try {
     const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+    // Une seule adresse par page : « /fr/excursions/ » → « /fr/excursions » (même forme que le sitemap et les canonical)
+    if (req.path.length > 1 && req.path.endsWith('/')) return res.redirect(301, req.path.replace(/\/+$/, '') + qs);
     const r = resolvePage(req.path, req.get('accept-language'));
     if (r.redirect) {
       res.set('Vary', 'Accept-Language');
