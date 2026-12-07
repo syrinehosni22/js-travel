@@ -23,7 +23,8 @@ r.get('/sitemap.xml', async (_req, res) => {
     TransferRoute.find({ published: true }).select('slug updatedAt').lean(),
   ]);
   let xml = '';
-  xml += urlEntry(Object.fromEntries(LANGS.map((l) => [l, `/${l}/`])));
+  // Accueil sans slash final : même adresse que le canonical (/fr et non /fr/)
+  xml += urlEntry(Object.fromEntries(LANGS.map((l) => [l, `/${l}`])));
   for (const p of PAGES) xml += urlEntry(Object.fromEntries(LANGS.map((l) => [l, page(l, p)])));
   for (const e of excursions) {
     const langs = (e.publishedLangs || []).filter((l) => e.slug?.[l] && e.seo?.[l]?.index !== false);
