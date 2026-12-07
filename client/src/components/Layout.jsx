@@ -143,8 +143,11 @@ function CookieBanner() {
   return (
     <div className="cookie" role="dialog" aria-label={t('common.cookies')}>
       <p>{t('cookies.text')}</p>
-      <button className="btn btn--outline" onClick={() => decide('denied')}>{t('cookies.refuse')}</button>
-      <button className="btn btn--green" onClick={() => decide('granted')}>{t('cookies.accept')}</button>
+      <div className="cookie__actions">
+        {/* « Accepter » mis en avant ; « Refuser » reste visible, en lien discret */}
+        <button type="button" className="cookie__refuse" onClick={() => decide('denied')}>{t('cookies.refuse')}</button>
+        <button type="button" className="btn btn--green cookie__accept" onClick={() => decide('granted')}>{t('cookies.accept')}</button>
+      </div>
     </div>
   );
 }
