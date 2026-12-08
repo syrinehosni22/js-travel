@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useApp, useFetch } from '../context.jsx';
 import { LANGS, path } from '../i18n.js';
-import { Seo, Media, Loading, ErrorBox } from '../components/ui.jsx';
+import { Seo, Media, Loading, ErrorBox, WhatsAppIcon } from '../components/ui.jsx';
 import NotFound from './NotFound.jsx';
 
 export function Blog() {
@@ -51,7 +51,7 @@ export function BlogPost() {
         <div dangerouslySetInnerHTML={{ __html: p.body }} />
         <div className="row" style={{ marginTop: 32 }} aria-label={t('common.share')}>
           <a className="btn btn--outline" href={`https://www.facebook.com/sharer/sharer.php?u=${url}`} target="_blank" rel="noopener noreferrer">Facebook</a>
-          <a className="btn btn--outline" href={`https://wa.me/?text=${url}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a className="btn btn--outline" href={`https://wa.me/?text=${url}`} target="_blank" rel="noopener noreferrer"><WhatsAppIcon />WhatsApp</a>
           <a className="btn btn--outline" href={`https://twitter.com/intent/tweet?url=${url}`} target="_blank" rel="noopener noreferrer">X</a>
         </div>
       </article>

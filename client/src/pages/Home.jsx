@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useApp, useFetch } from '../context.jsx';
 import { path, LANGS, placeName } from '../i18n.js';
-import { Media, Seo, TourCard } from '../components/ui.jsx';
+import { Media, Seo, TourCard, WhatsAppIcon } from '../components/ui.jsx';
 import TransferForm from '../components/TransferForm.jsx';
 import About from '../components/About.jsx';
 import { waLink } from '../whatsapp.js';
@@ -37,7 +37,7 @@ function Hero() {
         <p>{h.text || t('hero.text')}</p>
         <div className="hero__ctas">
           <Link to={path(lang, 'excursions')} className="btn btn--primary btn--lg">{t('hero.see')}</Link>
-          {wa && <a href={wa} className="btn btn--ghost btn--lg" target="_blank" rel="noopener noreferrer">{t('hero.whatsapp')}</a>}
+          {wa && <a href={wa} className="btn btn--whatsapp btn--lg" target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={22} />{t('hero.whatsapp')}</a>}
         </div>
         <div className="hero__dots" role="tablist">
           {SLIDES.map((_, k) => <button key={k} className={`hero__dot${k === i % SLIDES.length ? ' is-active' : ''}`} role="tab" aria-selected={k === i % SLIDES.length} aria-label={t('hero.slide', { n: k + 1 })} onClick={() => setI(k)} />)}

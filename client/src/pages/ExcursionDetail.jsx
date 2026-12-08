@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, assetUrl } from '../api.js';
 import { useApp, useFetch } from '../context.jsx';
 import { LANGS, path, langName, placeName } from '../i18n.js';
-import { Seo, Media, TourCard, Loading, ErrorBox, Icon } from '../components/ui.jsx';
+import { Seo, Media, TourCard, Loading, ErrorBox, Icon, WhatsAppIcon } from '../components/ui.jsx';
 import PriceCalculator from '../components/PriceCalculator.jsx';
 import NotFound from './NotFound.jsx';
 import RouteMap from '../components/RouteMap.jsx';
@@ -308,7 +308,7 @@ export default function ExcursionDetail() {
             <section className="gyg-sec gyg-contact">
               <strong>{t('detail.contact')}</strong>
               <div className="row">
-                {waLink(c.whatsapp, e.title) && <a className="btn btn--whatsapp" href={waLink(c.whatsapp, e.title)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+                {waLink(c.whatsapp) && <a className="btn btn--whatsapp" href={waLink(c.whatsapp, t('detail.waBook', { title: e.title }))} target="_blank" rel="noopener noreferrer"><WhatsAppIcon />{t('hero.whatsapp')}</a>}
                 {c.viber && <a className="btn btn--outline" href={`viber://chat?number=${encodeURIComponent(c.viber)}`}>Viber</a>}
                 {c.email && <a className="btn btn--outline" href={`mailto:${c.email}?subject=${encodeURIComponent(e.title)}`}>{t('detail.email')}</a>}
               </div>
