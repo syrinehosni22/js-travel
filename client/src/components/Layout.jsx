@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useApp } from '../context.jsx';
 import { LANGS, PATHS, path, langName } from '../i18n.js';
-import { Icon, Logo, BRAND } from './ui.jsx';
+import { Icon, Logo, BRAND, WhatsAppIcon } from './ui.jsx';
 import { PHOTOS } from '../images.js';
 import { waLink } from '../whatsapp.js';
 import { telHref, mailHref } from '../lib/contact.js';
@@ -89,7 +89,7 @@ function Footer() {
         <div className="footer__cta">
           <strong>{t('footer.question')}</strong>
           <div>
-            {wa && <a href={wa} className="btn btn--whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+            {wa && <a href={wa} className="btn btn--whatsapp" target="_blank" rel="noopener noreferrer"><WhatsAppIcon />{t('hero.whatsapp')}</a>}
             <Link to={path(lang, 'contact')} className="btn btn--ghost">{t('footer.write')}</Link>
           </div>
         </div>
@@ -187,7 +187,7 @@ export default function Layout({ children }) {
       <Header />
       <main id="main">{children}</main>
       <Footer />
-      {wa && <a href={wa} className="fab fab--whatsapp" aria-label="WhatsApp" target="_blank" rel="noopener noreferrer"><Icon name="chat" color="#0B3D1F" size={26} /></a>}
+      {wa && <a href={wa} className="fab fab--whatsapp" aria-label={t('hero.whatsapp')} title={t('hero.whatsapp')} target="_blank" rel="noopener noreferrer"><WhatsAppIcon color="#fff" size={30} /></a>}
       <button type="button" className={`fab fab--review${wa ? '' : ' fab--review-alone'}`} onClick={openSiteReview} aria-label={t('rev.siteTitle')}><Icon name="star" size={18} /><span>{t('rev.fab')}</span></button>
       <SiteReviewDialog />
       <button className={`fab fab--top${showTop ? ' is-visible' : ''}`} aria-label={t('footer.top')} onClick={() => window.scrollTo({ top: 0 })}><Icon name="up" /></button>

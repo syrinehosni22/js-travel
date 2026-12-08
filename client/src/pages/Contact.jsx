@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useApp } from '../context.jsx';
 import { LANGS, path } from '../i18n.js';
-import { Seo, ErrorBox, Media, Icon } from '../components/ui.jsx';
+import { Seo, ErrorBox, Media, Icon, WhatsAppIcon } from '../components/ui.jsx';
 import { telHref, mailHref } from '../lib/contact.js';
 import CountryPhone from '../components/CountryPhone.jsx';
 import { waLink } from '../whatsapp.js';
@@ -67,7 +67,7 @@ export default function Contact({ custom }) {
           {c.address && <p>{c.address}</p>}
           {telHref(c.phone) && <a className="contact-link" href={telHref(c.phone)}><Icon name="phone" size={18} />{c.phone}</a>}
           {mailHref(c.email) && <a className="contact-link" href={mailHref(c.email, 'JS Travel Tunisia')}><Icon name="mail" size={18} />{c.email}</a>}
-          {waLink(c.whatsapp) && <a className="btn btn--whatsapp" href={waLink(c.whatsapp)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+          {waLink(c.whatsapp) && <a className="btn btn--whatsapp" href={waLink(c.whatsapp, t('hero.waText'))} target="_blank" rel="noopener noreferrer"><WhatsAppIcon />{t('hero.whatsapp')}</a>}
           {c.mapEmbed && <iframe title={t('common.map')} src={c.mapEmbed} style={{ width: '100%', height: 260, border: 0, borderRadius: 14 }} loading="lazy" />}
         </aside>
       </div>

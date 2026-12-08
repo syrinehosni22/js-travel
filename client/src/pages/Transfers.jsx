@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useApp } from '../context.jsx';
 import { LANGS, path } from '../i18n.js';
-import { Seo, PriceLines, ErrorBox, TourCard, Media } from '../components/ui.jsx';
+import { Seo, PriceLines, ErrorBox, TourCard, Media, WhatsAppIcon } from '../components/ui.jsx';
 import TransferForm from '../components/TransferForm.jsx';
 import { waLink } from '../whatsapp.js';
 
@@ -82,7 +82,7 @@ export default function Transfers() {
                   <>
                     <div style={{ marginLeft: 'auto', textAlign: 'right' }}><div className="price">{t('transfer.onRequest')}</div><small className="muted">{t('transfer.onRequestHint')}</small></div>
                     {quoteRequest(q)
-                      ? <a className="btn btn--outline" href={quoteRequest(q)} target="_blank" rel="noopener noreferrer">{t('transfer.askQuote')}</a>
+                      ? <a className="btn btn--outline" href={quoteRequest(q)} target="_blank" rel="noopener noreferrer"><WhatsAppIcon />{t('transfer.askQuote')}</a>
                       : <a className="btn btn--outline" href={path(lang, 'contact')}>{t('transfer.askQuote')}</a>}
                   </>
                 ) : (

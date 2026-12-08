@@ -5,6 +5,7 @@ import { useApp } from '../context.jsx';
 import { LANGS, path, placeName } from '../i18n.js';
 import { PHOTOS, photoUrl, srcSet, keyFromUrl, photoAlt } from '../images.js';
 import { assetUrl } from '../api.js';
+import { siWhatsapp } from 'simple-icons';
 
 export const BRAND = 'JS Travel Tunisia';
 
@@ -40,6 +41,11 @@ const ICONS = {
   grid: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
 };
+/** Logo WhatsApp (paquet simple-icons) : rend les boutons WhatsApp reconnaissables d'un coup d'œil */
+export function WhatsAppIcon({ size = 20, color = 'currentColor' }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill={color}><path d={siWhatsapp.path} /></svg>;
+}
+
 export function Icon({ name, size = 20, color = 'currentColor', strokeWidth = 2 }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">{ICONS[name]}</svg>;
 }
