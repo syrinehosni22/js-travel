@@ -4,13 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useApp, useFetch } from '../context.jsx';
 import { LANGS, path, langName, placeName } from '../i18n.js';
-import { Seo, TourCard, Loading, ErrorBox, Media } from '../components/ui.jsx';
+import { Seo, TourCard, Loading, ErrorBox, Media, WhatsAppIcon } from '../components/ui.jsx';
+import { waLink } from '../whatsapp.js';
 import PopularSearches from '../components/PopularSearches.jsx';
 
 /** Catalogue : filtres, tri et recherche (§5.1) */
 export default function Excursions() {
   const { t } = useTranslation();
-  const { lang } = useApp();
+  const { lang, settings } = useApp();
+  const wa = waLink(settings?.contact?.whatsapp, t('hero.waText'));
   const [params, setParams] = useSearchParams();
   const get = (k) => params.get(k) || '';
   const set = (k, v) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); setParams(p, { replace: true }); };
@@ -22,7 +24,9 @@ export default function Excursions() {
   return (
     <>
       <Seo title={t('catalog.title')} alternates={Object.fromEntries(LANGS.map((l) => [l, path(l, 'excursions')]))} />
-      <div className="page-head page-head--photo"><Media photo="sidiBouSaidMosque" alt="" sizes="100vw" eager /><div className="container"><h1>{t('catalog.title')}</h1><p>{t('hero.text')}</p></div></div>
+      <div className="page-head page-head--photo"><Media photo="sidiBouSaidMosque" alt="" sizes="100vw" eager /><div className="container"><h1>{t('catalog.title')}</h1><p>{t('hero.text')}</p>
+        {wa && <a href={wa} className="btn btn--whatsapp btn--lg page-head__cta" target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={22} />{t('hero.whatsapp')}</a>}
+      </div></div>
       <div className="container catalog">
         <button type="button" className="filters-toggle" aria-expanded={showFilters} aria-controls="filters" onClick={() => setShowFilters(!showFilters)}>
           {t('catalog.filters')} {active > 0 && <b>{active}</b>}
