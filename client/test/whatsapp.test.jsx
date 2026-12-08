@@ -31,3 +31,13 @@ describe('boutons WhatsApp', () => {
     expect(decodeURIComponent(links[0].href)).toContain('je souhaite réserver');
   });
 });
+
+describe('page Excursions', () => {
+  it('bouton « Réserver via WhatsApp » sous le titre', async () => {
+    render(<HelmetProvider><MemoryRouter initialEntries={['/fr/excursions']}><App /></MemoryRouter></HelmetProvider>);
+    await waitFor(() => expect(document.querySelector('.page-head a[href^="https://wa.me/21624500358"]')).not.toBeNull());
+    const a = document.querySelector('.page-head a[href^="https://wa.me/21624500358"]');
+    expect(a.textContent).toBe('Réserver via WhatsApp');
+    expect(a.querySelector('svg')).not.toBeNull();
+  });
+});
