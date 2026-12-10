@@ -10,6 +10,7 @@ import { telHref, mailHref } from '../lib/contact.js';
 import { SiteReviewDialog, openSiteReview } from './SiteReviews.jsx';
 import { SOCIAL_NAMES } from '../social.js';
 import { setConsent, getConsent, listenWhatsAppClicks } from '../lib/metaTrack.js';
+import { alternateFor } from '../lib/alternates.js';
 
 function Header() {
   const { t } = useTranslation();
@@ -19,14 +20,22 @@ function Header() {
   const nav = useNavigate();
   useEffect(() => setOpen(false), [loc.pathname]);
 
-  /** Change de langue en traduisant les segments connus de l'URL */
+  /**
+   * Change de langue sans redirection : on va directement à l'adresse de la page dans la langue choisie
+   * (slug traduit de l'excursion, du trajet ou de l'article). Page non traduite : la rubrique dans cette langue.
+   */
   function switchLang(next) {
+    if (next === lang) return;
+    try { localStorage.setItem('lang', next); } catch { /* stockage indisponible */ }
     const parts = loc.pathname.split('/').filter(Boolean);
     const from = PATHS[parts[0]] || PATHS.en;
     const key = Object.keys(from).find((k) => from[k] === parts[1]);
-    // La fiche excursion sait retrouver le bon slug traduit (voir ExcursionDetail)
     const rest = parts.slice(2).join('/');
-    nav(key ? path(next, key, rest) : `/${next}`);
+    const known = alternateFor(loc.pathname, next);
+    // Fiche (excursion, trajet, article) sans version dans cette langue : la liste de la rubrique
+    const withSlug = ['excursions', 'transfers', 'blog'].includes(key) && rest;
+    const target = known || (!key ? `/${next}` : withSlug ? path(next, key) : path(next, key, rest));
+    nav(target + (known || !withSlug ? loc.search : '') + loc.hash);
   }
 
   const links = [['', 'home'], ['excursions', 'excursions'], ['transfers', 'transfers'], ['custom', 'custom'], ['blog', 'blog'], ['faq', 'faq'], ['contact', 'contact']];
