@@ -6,6 +6,7 @@ import { LANGS, path, placeName } from '../i18n.js';
 import { PHOTOS, photoUrl, srcSet, keyFromUrl, photoAlt } from '../images.js';
 import { assetUrl } from '../api.js';
 import { siWhatsapp } from 'simple-icons';
+import { setAlternates } from '../lib/alternates.js';
 
 export const BRAND = 'JS Travel Tunisia';
 
@@ -82,6 +83,8 @@ export function Seo({ title, description: own, canonical, alternates, image, noi
   const allKeywords = [...new Set([...keywords, ...(settings?.siteKeywords || [])].map((k) => String(k || '').trim()).filter(Boolean))];
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const url = canonical || (typeof window !== 'undefined' ? window.location.pathname : '');
+  // Pour le sélecteur de langue : adresses de cette page dans chaque langue
+  if (typeof window !== 'undefined') setAlternates(window.location.pathname, alternates);
   return (
     <Helmet>
       <html lang={lang} translate="no" />
