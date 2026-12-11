@@ -5,6 +5,7 @@ import { LANGS, config } from '../config.js';
 import { PATHS } from '../lib/paths.js';
 import { Excursion, Post, TransferRoute, Redirect } from '../models/index.js';
 import { getSettings } from './settings.js';
+import { excursionLangs, postLangs, routeLangs } from './indexable.js';
 
 /*
  * HTML rendu par le serveur pour Google : chaque adresse reçoit son propre titre, sa description,
@@ -197,18 +198,18 @@ export async function pageMeta({ lang, key, slug }) {
       return pageMeta({ lang, key: 'notFound' });
     }
     const seo = e.seo?.[lang] || {};
-    const langs = (e.publishedLangs || []).filter((l) => e.slug?.[l]);
+    const langs = excursionLangs(e);
     return { ...meta, title: title(seo.metaTitle || e.title?.[lang] || e.title?.en), description: cut(seo.metaDescription || strip(e.summary?.[lang]) || defaultDesc, 300),
       h1: e.title?.[lang] || e.title?.en, text: cut(strip(e.description?.[lang] || e.summary?.[lang]), 600), image: e.images?.[0]?.url,
       canonical: page(lang, 'excursions', slug), alternates: Object.fromEntries(langs.map((l) => [l, page(l, 'excursions', e.slug[l])])),
-      noindex: seo.index === false || !(e.publishedLangs || []).includes(lang), links: nav };
+      noindex: !langs.includes(lang), links: nav };
   }
   if (key === 'transfers' && slug) {
     const r = await TransferRoute.findOne({ [`slug.${lang}`]: slug, published: true }).lean().catch(() => null);
     if (!r) return pageMeta({ lang, key: 'notFound' });
     const seo = r.seo?.[lang] || {};
     return { ...meta, title: title(seo.metaTitle || r.title?.[lang] || T.transfers), description: cut(seo.metaDescription || strip(r.description?.[lang]) || T.transfersText, 300),
-      h1: r.title?.[lang] || T.transfers, canonical: page(lang, 'transfers', slug), alternates: Object.fromEntries(LANGS.filter((l) => r.slug?.[l]).map((l) => [l, page(l, 'transfers', r.slug[l])])), links: nav };
+      h1: r.title?.[lang] || T.transfers, canonical: page(lang, 'transfers', slug), alternates: Object.fromEntries(routeLangs(r).map((l) => [l, page(l, 'transfers', r.slug[l])])), noindex: !routeLangs(r).includes(lang), links: nav };
   }
   if (key === 'blog' && slug) {
     const p = await Post.findOne({ [`slug.${lang}`]: slug, published: true }).lean().catch(() => null);
@@ -216,7 +217,7 @@ export async function pageMeta({ lang, key, slug }) {
     const seo = p.seo?.[lang] || {};
     return { ...meta, title: title(seo.metaTitle || p.title?.[lang] || T.blog), description: cut(seo.metaDescription || strip(p.excerpt?.[lang]) || defaultDesc, 300),
       h1: p.title?.[lang], text: cut(strip(p.body?.[lang]), 600), image: p.image, canonical: page(lang, 'blog', slug),
-      alternates: Object.fromEntries(LANGS.filter((l) => p.slug?.[l]).map((l) => [l, page(l, 'blog', p.slug[l])])), links: nav };
+      alternates: Object.fromEntries(postLangs(p).map((l) => [l, page(l, 'blog', p.slug[l])])), noindex: !postLangs(p).includes(lang), links: nav };
   }
   if (key === 'legal') return { ...meta, title: title(BRAND), h1: BRAND, canonical: page(lang, 'legal', slug), links: nav };
   const heads = { transfers: [T.transfers, T.transfersText], custom: [T.custom], contact: [T.contact], faq: [T.faq], blog: [T.blog] };
