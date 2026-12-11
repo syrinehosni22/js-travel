@@ -14,6 +14,7 @@ import { antiSpam } from '../middleware.js';
 import { LANGS, config, CURRENCIES } from '../config.js';
 import { normalizePhone } from '../lib/dial.js';
 import { hasConsent, visitorInfo, trackPurchase, bookingEventId, sendMetaEvent } from '../services/metaCapi.js';
+import { excursionLangs, postLangs } from '../services/indexable.js';
 
 const r = Router();
 const lang = (req) => (LANGS.includes(req.query.lang) ? req.query.lang : 'en');
@@ -117,7 +118,8 @@ r.get('/excursions/:slug', async (req, res) => {
     throw new HttpError(404, 'NOT_FOUND');
   }
   const related = await Excursion.find({ _id: { $ne: e._id }, published: true, publishedLangs: l, $or: [{ category: e.category }, { departureCities: { $in: e.departureCities } }] }).limit(3).lean();
-  res.json({ ...localize(e, l, true), related: related.map((x) => localize(x, l)) });
+  // indexLangs : langues vraiment traduites (hreflang + noindex côté navigateur, comme le sitemap)
+  res.json({ ...localize(e, l, true), indexLangs: excursionLangs(e), related: related.map((x) => localize(x, l)) });
 });
 
 /* ---------- Avis clients (étoiles + commentaire) ---------- */
@@ -391,7 +393,7 @@ r.get('/posts/:slug', async (req, res) => {
   const l = lang(req);
   const p = await Post.findOne({ [`slug.${l}`]: req.params.slug, published: true }).lean();
   if (!p) throw new HttpError(404, 'NOT_FOUND');
-  res.json({ ...p, slug: pick(p.slug, l), slugs: p.slug, title: pick(p.title, l), body: pick(p.body, l), excerpt: pick(p.excerpt, l), imageAlt: pick(p.imageAlt, l), seo: p.seo?.[l] || {} });
+  res.json({ ...p, indexLangs: postLangs(p), slug: pick(p.slug, l), slugs: p.slug, title: pick(p.title, l), body: pick(p.body, l), excerpt: pick(p.excerpt, l), imageAlt: pick(p.imageAlt, l), seo: p.seo?.[l] || {} });
 });
 
 r.get('/redirect', async (req, res) => {
