@@ -711,3 +711,11 @@ button, input, select { font: inherit; color: inherit; }
 
 .stars--count { display: inline-flex; align-items: center; gap: 8px; }
 .reviews__score { align-items: center; }
+
+/* Bandeau « Cette page existe en … » (langue du navigateur) */
+.lang-suggest { background: var(--green, #14213D); color: #fff; font-size: 14px; }
+.lang-suggest__inner { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+.lang-suggest__inner span { flex: 1 1 220px; }
+.lang-suggest .btn { background: #fff; color: var(--green, #14213D); border-color: #fff; }
+.lang-suggest__stay { background: none; border: 0; color: #fff; text-decoration: underline; font: inherit; cursor: pointer; padding: 6px 2px; min-height: 36px; }
+@media (max-width: 700px) { .lang-suggest { font-size: 13px; } .lang-suggest__inner { gap: 6px 10px; } }
