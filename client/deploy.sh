@@ -18,11 +18,19 @@ echo "✓ Front publié dans $WEB_ROOT"
 # Une ancienne adresse sans langue doit répondre 301 ; si elle répond 200, Nginx sert index.html tel quel.
 SITE_HOST=${SITE_HOST:-jstraveltrip.com}
 check() { curl -sk -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$SITE_HOST:443:127.0.0.1" --resolve "$SITE_HOST:80:127.0.0.1" "$1" 2>/dev/null || true; }
-res=$(check "https://$SITE_HOST/contact"); case "$res" in 000*|"") res=$(check "http://$SITE_HOST/contact");; esac
-if echo "$res" | grep -Eq '^30[12] .*/(en|fr|de|it|es)/'; then
+seo_ok() {
+  res=$(check "https://$SITE_HOST/contact"); case "$res" in 000*|"") res=$(check "http://$SITE_HOST/contact");; esac
+  echo "$res" | grep -Eq '^30[12] .*/(en|fr|de|it|es)/'
+}
+if seo_ok; then
   echo "✓ SEO : les pages passent par le serveur Node"
 else
-  echo "⚠ SEO : /contact répond « $res » au lieu d'une 301 vers /xx/contact : la config Nginx n'envoie pas les pages au serveur Node."
-  echo "  Reprendre les blocs « location = / », « location / » et « location @pages » de deploy/nginx-js-travel.conf"
-  echo "  dans /etc/nginx/sites-available/ (en gardant les lignes SSL), puis : sudo nginx -t && sudo systemctl reload nginx"
+  # Correction automatique de Nginx (sauvegarde, test « nginx -t », retour arrière si erreur)
+  echo "⚠ SEO : /contact répond « $res » : Nginx sert une page vide à Google. Correction de la config Nginx…"
+  sudo python3 ../deploy/fix_nginx.py || true
+  if seo_ok; then
+    echo "✓ SEO : corrigé, les pages passent maintenant par le serveur Node"
+  else
+    echo "✗ SEO : toujours « $res ». Vérifier que l'API tourne (pm2 status) et la config Nginx (deploy/nginx-js-travel.conf)."
+  fi
 fi

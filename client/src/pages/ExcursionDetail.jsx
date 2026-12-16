@@ -150,7 +150,9 @@ export default function ExcursionDetail() {
   const cancelH = e.cancellationFreeHours || 24;
   const cities = (e.departureCities || []).map((x) => placeName(x, lang));
   const languages = (e.guideLanguages || []).map((l) => langName(l, lang));
-  const alternates = Object.fromEntries(LANGS.filter((l) => e.slugs?.[l]).map((l) => [l, path(l, 'excursions', e.slugs[l])]));
+  // hreflang : seulement les langues vraiment traduites (comme le sitemap) ; les autres restent visibles mais non indexées
+  const idx = e.indexLangs || LANGS.filter((l) => e.slugs?.[l]);
+  const alternates = Object.fromEntries(idx.filter((l) => e.slugs?.[l]).map((l) => [l, path(l, 'excursions', e.slugs[l])]));
   const jsonLd = [
     {
       '@context': 'https://schema.org', '@type': ['TouristTrip', 'Product'], name: e.title, description: e.summary,
@@ -171,7 +173,7 @@ export default function ExcursionDetail() {
   return (
     <>
       <Seo title={seo.metaTitle || e.title} description={seo.metaDescription || e.summary} canonical={seo.canonical || path(lang, 'excursions', e.slug)}
-        alternates={alternates} image={seo.ogImage || e.images?.[0]?.url} noindex={seo.index === false} jsonLd={jsonLd} keywords={[seo?.focusKeyword, ...(seo?.secondaryKeywords || [])]} />
+        alternates={alternates} image={seo.ogImage || e.images?.[0]?.url} noindex={seo.index === false || !idx.includes(lang)} jsonLd={jsonLd} keywords={[seo?.focusKeyword, ...(seo?.secondaryKeywords || [])]} />
       <div className="container gyg">
         <nav aria-label={t('common.breadcrumb')} className="gyg-crumbs">
           <a href={`/${lang}`}>{t('nav.home')}</a><span aria-hidden="true">›</span><a href={path(lang, 'excursions')}>{t('nav.excursions')}</a>{e.category && <><span aria-hidden="true">›</span><a href={`${path(lang, 'excursions')}?category=${e.category}`}>{t(`cat.${e.category}`)}</a></>}

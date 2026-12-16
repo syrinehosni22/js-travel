@@ -42,7 +42,8 @@ export function BlogPost() {
   return (
     <>
       <Seo title={p.seo?.metaTitle || p.title} description={p.seo?.metaDescription || p.excerpt} image={p.image} keywords={[p.seo?.focusKeyword, ...(p.seo?.secondaryKeywords || [])]}
-        alternates={Object.fromEntries(LANGS.filter((l) => p.slugs?.[l]).map((l) => [l, path(l, 'blog', p.slugs[l])]))}
+        alternates={Object.fromEntries((p.indexLangs || LANGS).filter((l) => p.slugs?.[l]).map((l) => [l, path(l, 'blog', p.slugs[l])]))}
+        noindex={p.indexLangs ? !p.indexLangs.includes(lang) : undefined}
         jsonLd={{ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, image: p.image, datePublished: p.publishedAt }} />
       <article className="container section prose">
         <h1 style={{ fontSize: 40, fontWeight: 800, marginBottom: 20 }}>{p.seo?.h1 || p.title}</h1>
