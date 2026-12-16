@@ -10,6 +10,7 @@ import { telHref, mailHref } from '../lib/contact.js';
 import { SiteReviewDialog, openSiteReview } from './SiteReviews.jsx';
 import { SOCIAL_NAMES } from '../social.js';
 import { setConsent, getConsent, listenWhatsAppClicks } from '../lib/metaTrack.js';
+import { alternateFor, rememberLangChoice, hasLangChoice, browserLang } from '../lib/alternates.js';
 
 function Header() {
   const { t } = useTranslation();
@@ -19,14 +20,14 @@ function Header() {
   const nav = useNavigate();
   useEffect(() => setOpen(false), [loc.pathname]);
 
-  /** Change de langue en traduisant les segments connus de l'URL */
+  /**
+   * Change de langue sans redirection : on va directement à l'adresse de la page dans la langue choisie
+   * (slug traduit de l'excursion, du trajet ou de l'article). Page non traduite : la rubrique dans cette langue.
+   */
   function switchLang(next) {
-    const parts = loc.pathname.split('/').filter(Boolean);
-    const from = PATHS[parts[0]] || PATHS.en;
-    const key = Object.keys(from).find((k) => from[k] === parts[1]);
-    // La fiche excursion sait retrouver le bon slug traduit (voir ExcursionDetail)
-    const rest = parts.slice(2).join('/');
-    nav(key ? path(next, key, rest) : `/${next}`);
+    if (next === lang) return;
+    rememberLangChoice(next);
+    nav(langTarget(loc, next));
   }
 
   const links = [['', 'home'], ['excursions', 'excursions'], ['transfers', 'transfers'], ['custom', 'custom'], ['blog', 'blog'], ['faq', 'faq'], ['contact', 'contact']];
@@ -152,6 +153,52 @@ function CookieBanner() {
   );
 }
 
+/**
+ * Adresse de la page courante dans la langue `next`, sans redirection :
+ * adresse traduite connue (slug de l'excursion…), sinon segments traduits, sinon la rubrique.
+ */
+function langTarget(loc, next) {
+  const parts = loc.pathname.split('/').filter(Boolean);
+  const from = PATHS[parts[0]] || PATHS.en;
+  const key = Object.keys(from).find((k) => from[k] === parts[1]);
+  const rest = parts.slice(2).join('/');
+  const known = alternateFor(loc.pathname, next);
+  // Fiche (excursion, trajet, article) sans version dans cette langue : la liste de la rubrique
+  const withSlug = ['excursions', 'transfers', 'blog'].includes(key) && rest;
+  const target = known || (!key ? `/${next}` : withSlug ? path(next, key) : path(next, key, rest));
+  return target + (known || !withSlug ? loc.search : '') + loc.hash;
+}
+
+/**
+ * Bandeau discret : la page est en français mais le navigateur du visiteur est en allemand →
+ * « Cette page existe en allemand » (texte dans sa langue). Rien n'est redirigé automatiquement :
+ * Google et les liens partagés gardent la langue de l'adresse. Choix mémorisé, plus jamais reproposé.
+ */
+function LangSuggest() {
+  const { lang } = useApp();
+  const { i18n } = useTranslation();
+  const loc = useLocation();
+  const nav = useNavigate();
+  const [hidden, setHidden] = useState(() => hasLangChoice());
+  const [suggest, setSuggest] = useState(null);
+  useEffect(() => { if (!hidden) setSuggest(browserLang(LANGS)); }, [hidden]);
+  if (hidden || !suggest || suggest === lang || loc.pathname.startsWith('/admin')) return null;
+  const t = i18n.getFixedT(suggest);
+  // Nom de langue dans la langue proposée (« en allemand », « auf Deutsch ») : minuscule en fr, it, es
+  const name = (code) => { const n = langName(code, suggest); return ['fr', 'it', 'es'].includes(suggest) ? n.toLocaleLowerCase(suggest) : n; };
+  const go = () => { rememberLangChoice(suggest); setHidden(true); nav(langTarget(loc, suggest)); };
+  const stay = () => { rememberLangChoice(lang); setHidden(true); };
+  return (
+    <div className="lang-suggest" role="region" aria-label={t('langSuggest.label')} lang={suggest}>
+      <div className="container lang-suggest__inner">
+        <span>{t('langSuggest.text', { lang: name(suggest) })}</span>
+        <button type="button" className="btn btn--primary btn-sm" onClick={go}>{t('langSuggest.go', { lang: name(suggest) })}</button>
+        <button type="button" className="lang-suggest__stay" onClick={stay}>{t('langSuggest.stay', { lang: name(lang) })}</button>
+      </div>
+    </div>
+  );
+}
+
 export default function Layout({ children }) {
   const { t } = useTranslation();
   const { settings } = useApp();
@@ -184,6 +231,7 @@ export default function Layout({ children }) {
   return (
     <>
       <a className="visually-hidden" href="#main">{t('common.skip')}</a>
+      <LangSuggest />
       <Header />
       <main id="main">{children}</main>
       <Footer />
