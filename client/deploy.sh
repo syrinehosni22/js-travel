@@ -3,9 +3,14 @@
 #   cd client && ./deploy.sh
 set -euo pipefail
 cd "$(dirname "$0")"
+
+# git pull peut modifier ce script pendant qu'il tourne : on relance la nouvelle version après la mise à jour
+if [ "${JS_DEPLOY_PULLED:-}" != "1" ]; then
+  git pull || true
+  JS_DEPLOY_PULLED=1 exec bash "$0" "$@"
+fi
 WEB_ROOT=${WEB_ROOT:-/var/www/js-travel}
 
-git pull || true
 npm install
 npm run build
 sudo mkdir -p "$WEB_ROOT"
